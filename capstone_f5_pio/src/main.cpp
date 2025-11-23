@@ -1,30 +1,40 @@
 #include <Arduino.h>
+#include <OneWire.h>
+#include <DallasTemperature.h>
+#include <Wire.h>
 
 
-// put function declarations here:
-int myFunction(int, int);
+
+#define ONE_WIRE_BUS 11 // temp sensor data pin
+#define TEMP_SENSOR_COUNT 6
+
+
+
+OneWire oneWire(ONE_WIRE_BUS); // onewire instance for comm with onewire devices
+DallasTemperature tempSensors(&oneWire); // pass onewire instance to dallas temperature
+float temp[TEMP_SENSOR_COUNT]; // array for temperature values as floats
+
+
 
 void setup() {
-  // put your setup code here, to run once:
-  int result = myFunction(2, 3);
-
-  pinMode(PIN_LED, OUTPUT);
+  tempSensors.begin(); // begin temp sensor serial
+  Serial.println("temp sensor init!");
 }
+
+
 
 void loop() {
-  // put your main code here, to run repeatedly:
-  Serial.print("test\n");
+  // sample all temp sensors and store temps in array
+  tempSensors.requestTemperatures();
+  for (int i = 0; i < TEMP_SENSOR_COUNT; i++) {
+    temp[i] = tempSensors.getTempCByIndex(i);
+    
+    Serial.print("temp ");
+    Serial.print(i);
+    Serial.print(": ");
+    Serial.println(temp[i]);
+  }
 
-  digitalWrite(PIN_LED, true);
 
-  sleep_ms(250);
-  
-  digitalWrite(PIN_LED, false);
 
-  sleep_ms(250);
-}
-
-// put function definitions here:
-int myFunction(int x, int y) {
-  return x + y;
 }
