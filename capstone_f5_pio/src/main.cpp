@@ -17,6 +17,15 @@ OneWire oneWire(ONE_WIRE_BUS); // onewire instance for comm with onewire devices
 DallasTemperature tempSensors(&oneWire); // pass onewire instance to dallas temperature
 float temp[TEMP_SENSOR_COUNT]; // array for temperature values as floats
 
+void open_valve() {
+  digitalWrite(VALVE_PIN_CLOSE, LOW);
+  digitalWrite(VALVE_PIN_OPEN, HIGH);
+}
+
+void close_valve() {
+  digitalWrite(VALVE_PIN_CLOSE, HIGH);
+  digitalWrite(VALVE_PIN_OPEN, LOW);
+}
 
 
 void setup() {
@@ -26,7 +35,9 @@ void setup() {
   // setup valve IO
   pinMode(VALVE_PIN_OPEN, OUTPUT);
   pinMode(VALVE_PIN_CLOSE, OUTPUT);
-  
+
+  // set valve to close by default
+  close_valve();
 }
 
 
