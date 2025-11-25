@@ -8,6 +8,9 @@
 #define ONE_WIRE_BUS 11 // temp sensor data pin
 #define TEMP_SENSOR_COUNT 6
 
+#define VALVE_PIN_OPEN 200 // TODO: update pin
+#define VALVE_PIN_CLOSE 200 // TODO: update pin
+
 
 
 OneWire oneWire(ONE_WIRE_BUS); // onewire instance for comm with onewire devices
@@ -19,6 +22,11 @@ float temp[TEMP_SENSOR_COUNT]; // array for temperature values as floats
 void setup() {
   tempSensors.begin(); // begin temp sensor serial
   Serial.println("temp sensor init!");
+
+  // setup valve IO
+  pinMode(VALVE_PIN_OPEN, OUTPUT);
+  pinMode(VALVE_PIN_CLOSE, OUTPUT);
+  
 }
 
 
