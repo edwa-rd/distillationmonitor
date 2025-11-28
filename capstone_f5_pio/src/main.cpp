@@ -6,7 +6,7 @@
 
 
 #define ONE_WIRE_BUS 11 // temp sensor data pin
-#define TEMP_SENSOR_COUNT 6
+#define TEMP_SENSOR_COUNT 3
 
 #define VALVE_PIN_OPEN 200 // TODO: update pin
 #define VALVE_PIN_CLOSE 200 // TODO: update pin
