@@ -2,7 +2,9 @@
  *  edwa-rd on github+codeberg
  *  https://edwork.blog/
  * 
- *  EMPIRe Lab @ UBC Okanagan
+ *  ubc okanagan
+ *  engr 499
+ *  group f5
 */
 
 /*
