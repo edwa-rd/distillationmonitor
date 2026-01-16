@@ -23,12 +23,14 @@
 
 ////////////////////////////////////// includes //////////////////////////////////////
 
+#include <stdlib.h>
 #include <Arduino.h>
 #include <OneWire.h>
 #include <DallasTemperature.h>
 #include <Wire.h>
 #include <TimerInterrupt_Generic_Debug.h>
 #include <RPi_Pico_TimerInterrupt.h>
+#include "pico/stdlib.h"
 
 
 ////////////////////////////////////// pins //////////////////////////////////////
@@ -54,20 +56,19 @@ enum states {
 };
 uint8_t current_state = states::close; // state variable, "stationary" by default
 
-// create hardware timer instances
-RPI_PICO_Timer timer_cycle(1);     // global cycle timer
-RPI_PICO_Timer timer_movement(2);  // timer for how long to move
-RPI_PICO_Timer timer_blink(3);     // timer for led blinking
-
 // how long valve should move for in ms, set during runtime
-uint16_t valve_movement_duration_ms = 1000;
+float valve_movement_duration_ms = 1000.0;
+float kp = 1.0;
+
+static repeating_timer_t cycle;
+
 
 ////////////////////////////////////// configuration variables //////////////////////////////////////
 
-float temp_set_point = 25.0; // set point temperature in degrees celcius
-float temp_threshold = 1.0; // set point hystersis treshold value. bottom_temp = temp_set_point - temp_threshold
+float temp_set_point = 10.0; // set point temperature in degrees celcius
+float temp_threshold = 2.0; // set point hystersis treshold value. bottom_temp = temp_set_point - temp_threshold
 
-uint16_t cycle_period_ms = 5000; // cycle period in ms, 5s by default
+int16_t cycle_period_ms = 3000; // cycle period in ms, 5s by default
 
 ////////////////////////////////////// testing //////////////////////////////////////
 
@@ -77,61 +78,41 @@ bool test_bool_2 = false;
 
 ////////////////////////////////////// timer handlers //////////////////////////////////////
 
-// global cycle timer
-bool timer_handler_cycle(struct repeating_timer *t) {
-  (void) t;
-
-  digitalWrite(LED_BUILTIN, HIGH);
-  timer_blink.restartTimer();
-  //timer_blink.enableTimer();
-
-  /*
-   * - evaluate temperature
-   * - decide what to do based on temperature
-   * - for open/close: start movement timer
-   * 
-   * 
-  */
-
-
-  if (temp[0] < temp_set_point - temp_threshold) {
-    current_state = states::close;
-    timer_movement.restartTimer();
-  } else if (temp[0] > temp_set_point + temp_threshold) {
-    current_state = states::open;
-    timer_movement.restartTimer();
-  } else {
-    current_state = states::stationary;
-  }
-
-
-
-
-  timer_cycle.restartTimer(); // restart timer to ensure it happens again
-  return true; // return true for timer to repeat
-}
-
-
 // valve movement timer
-bool timer_handler_movement(struct repeating_timer *t) {
-  (void) t;
-
+int64_t timer_handler_movement(alarm_id_t id, __unused void *user_data) {
   current_state = states::stationary;
-
-  timer_movement.stopTimer();
-  return false; // dont repeat timer
+  return 0;
 }
 
 
 // led blink timer
-bool timer_handler_blink(struct repeating_timer *t) {
-  (void) t;
-
+int64_t timer_handler_blink(alarm_id_t id, __unused void *user_data) {
   // turn off led after being turned on elsewhere
   digitalWrite(LED_BUILTIN, LOW);
-
-  timer_blink.stopTimer();
   return false; // dont repeat timer
+}
+
+
+// global cycle timer
+bool timer_handler_cycle(__unused struct repeating_timer *t) {
+  // blink led for 50ms every cycle for heartbeat
+  digitalWrite(LED_BUILTIN, HIGH);
+  add_alarm_in_ms(100, timer_handler_blink, NULL, false);
+
+  
+  valve_movement_duration_ms = (abs(temp[0] - temp_set_point)/temp_set_point)*3000*kp;
+
+  if (temp[0] < temp_set_point - temp_threshold) {
+    current_state = states::close;
+    add_alarm_in_ms(valve_movement_duration_ms, timer_handler_movement, NULL, false);
+  } else if (temp[0] > temp_set_point + temp_threshold) {
+    current_state = states::open;
+    add_alarm_in_ms(valve_movement_duration_ms, timer_handler_movement, NULL, false);
+  } else {
+    current_state = states::stationary;
+  }
+  
+  return true; // return true for timer to repeat
 }
 
 
@@ -141,7 +122,7 @@ void setup() {
   // debug
   pinMode(LED_BUILTIN, OUTPUT);
 
-  delay(1000); // delay to allow serial monitor to connect before printing anything
+  sleep_ms(5000); // delay to allow serial monitor to connect before printing anything
 
   Serial.begin(115200); // begin debug serial
   Serial.println("hello debug!");
@@ -153,25 +134,11 @@ void setup() {
   current_state = states::close;
   pinMode(VALVE_PIN_OPEN, OUTPUT);
   pinMode(VALVE_PIN_CLOSE, OUTPUT);
-  // TODO: start intialization timer to postpone valve action for a while while intial heating
+  Serial.println("valve pins configured!");
 
-
-  // timers
-  // configure cycle timer
-  timer_cycle.disableTimer();
-  if (timer_cycle.attachInterruptInterval(cycle_period_ms * 1000, timer_handler_cycle)) {
-    Serial.println("cycle timer init!");
-  } else {
-    Serial.println("cycle timer failed to init! :(");
-  }
-
-  // configure blink timer
-  timer_blink.disableTimer();
-  if (timer_blink.attachInterruptInterval(50 * 1000, timer_handler_blink)) {
-    Serial.println("cycle blink init!");
-  } else {
-    Serial.println("cycle blink failed to init! :(");
-  }
+  
+  // these have to be the last thing in the setup for some reason
+  add_repeating_timer_ms(-1*cycle_period_ms, timer_handler_cycle, NULL, &cycle);
 }
 
 // TODO: add ESTOP functionality that forces valve open and does not let it close without full system reset or something
@@ -185,20 +152,22 @@ void loop() {
   tempSensors.requestTemperatures();
   for (int i = 0; i < TEMP_SENSOR_COUNT; i++) {
     temp[i] = tempSensors.getTempCByIndex(i);
-    
-    // Serial.print("temp ");
-    // Serial.print(i);
-    // Serial.print(": ");
-    // Serial.println(temp[i]);
+    if (temp[i] < -50.0) {
+      cancel_repeating_timer(&cycle);
+      digitalWrite(LED_BUILTIN, HIGH);
+      while (true) {
+        Serial.println("temperature sensor error!");
+        sleep_ms(2000);
+      }
+    }
   }
+  int i = 0;
+  for (i = 0; i < TEMP_SENSOR_COUNT; i++) {
+    Serial.printf("temp %d: %.2f\n", i, temp[i]);
+  }
+  Serial.printf("range: %.2f to %.2f\n", temp_set_point-temp_threshold, temp_set_point+temp_threshold);
 
-  // Serial.printf("temp: %.2f\n", temp[0]);
-  // Serial.printf("range: %.2f to %.2f\n", temp_set_point-temp_threshold, temp_set_point+temp_threshold);
-
-
-
-
-  // Serial.printf("state: %d\n", current_state);
+  Serial.printf("move time: %.2f\n", valve_movement_duration_ms);
   switch (current_state) {
     //
     case states::open:
