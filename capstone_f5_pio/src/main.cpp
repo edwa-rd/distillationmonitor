@@ -58,17 +58,26 @@ uint8_t current_state = states::close; // state variable, "stationary" by defaul
 
 // how long valve should move for in ms, set during runtime
 float valve_movement_duration_ms = 1000.0;
-float kp = 1.0;
+float kp = 1.2;
 
 static repeating_timer_t cycle;
 
 
 ////////////////////////////////////// configuration variables //////////////////////////////////////
 
-float temp_set_point = 80.0; // set point temperature in degrees celcius
+float temp_set_point = 10.0; // set point temperature in degrees celcius
 float temp_threshold = 2.0; // set point hystersis treshold value. bottom_temp = temp_set_point - temp_threshold
 
 int16_t cycle_period_ms = 3000; // cycle period in ms, 5s by default
+
+const uint8_t tracking_sensor = 1; // pick which temp sensor to track
+/*
+ * 0: 1st sensor in water loop
+ * 1: top sensor in water loop
+ * 2: output sensor in water loop
+*/
+
+
 
 ////////////////////////////////////// testing //////////////////////////////////////
 
@@ -100,12 +109,12 @@ bool timer_handler_cycle(__unused struct repeating_timer *t) {
   add_alarm_in_ms(100, timer_handler_blink, NULL, false);
 
   
-  valve_movement_duration_ms = (abs(temp[0] - temp_set_point)/temp_set_point)*3000*kp;
+  valve_movement_duration_ms = (abs(temp[tracking_sensor] - temp_set_point)/temp_set_point)*3000*kp;
 
-  if (temp[0] < temp_set_point - temp_threshold) {
+  if (temp[tracking_sensor] < temp_set_point - temp_threshold) {
     current_state = states::close;
     add_alarm_in_ms(valve_movement_duration_ms, timer_handler_movement, NULL, false);
-  } else if (temp[0] > temp_set_point + temp_threshold) {
+  } else if (temp[tracking_sensor] > temp_set_point + temp_threshold) {
     current_state = states::open;
     add_alarm_in_ms(valve_movement_duration_ms, timer_handler_movement, NULL, false);
   } else {
