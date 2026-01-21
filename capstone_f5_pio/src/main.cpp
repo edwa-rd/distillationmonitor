@@ -38,8 +38,8 @@
 #define ONE_WIRE_BUS 11     // temp sensor data pin = gp11 = phsyical pin 15
 #define TEMP_SENSOR_COUNT 3 // number of temperature sensors on the one wire bus
 
-#define VALVE_PIN_OPEN 14   // open = gp14 = physical pin 19
-#define VALVE_PIN_CLOSE 15  // close = gp15 = physical pin 20
+#define VALVE_PIN_OPEN 17   // open = gp17 = physical pin 22
+#define VALVE_PIN_CLOSE 18  // close = gp18 = physical pin 24
 
 
 ////////////////////////////////////// variables //////////////////////////////////////
@@ -65,7 +65,7 @@ static repeating_timer_t cycle;
 
 ////////////////////////////////////// configuration variables //////////////////////////////////////
 
-float temp_set_point = 10.0; // set point temperature in degrees celcius
+float temp_set_point = 80.0; // set point temperature in degrees celcius
 float temp_threshold = 2.0; // set point hystersis treshold value. bottom_temp = temp_set_point - temp_threshold
 
 int16_t cycle_period_ms = 3000; // cycle period in ms, 5s by default
@@ -168,6 +168,8 @@ void loop() {
   Serial.printf("range: %.2f to %.2f\n", temp_set_point-temp_threshold, temp_set_point+temp_threshold);
 
   Serial.printf("move time: %.2f\n", valve_movement_duration_ms);
+  
+  Serial.printf("state: %d\n", current_state);
   switch (current_state) {
     //
     case states::open:

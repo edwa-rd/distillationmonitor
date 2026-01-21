@@ -2476,6 +2476,12 @@
 		(uuid "75003a21-e7ae-4cfd-84e8-038d51c91104")
 	)
 	(junction
+		(at 180.34 44.45)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "a2b284a3-e85f-48b8-b23f-131858e174ec")
+	)
+	(junction
 		(at 157.48 44.45)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -2513,6 +2519,16 @@
 	)
 	(wire
 		(pts
+			(xy 180.34 44.45) (xy 196.85 44.45)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "08aaf440-9786-478d-88ee-41ef142f1f69")
+	)
+	(wire
+		(pts
 			(xy 48.26 146.05) (xy 50.8 146.05)
 		)
 		(stroke
@@ -2540,6 +2556,16 @@
 			(type default)
 		)
 		(uuid "1c4a6858-f6af-4ec1-bad7-ac3ac7397cf8")
+	)
+	(wire
+		(pts
+			(xy 87.63 57.15) (xy 90.17 57.15)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1cc549c4-22ca-4e17-aa3c-255f107d3a68")
 	)
 	(wire
 		(pts
@@ -2690,6 +2716,16 @@
 			(type default)
 		)
 		(uuid "7e86e823-8bc9-484d-b78b-2ffdc688f668")
+	)
+	(wire
+		(pts
+			(xy 87.63 54.61) (xy 90.17 54.61)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "89e3cd08-2225-4b34-8462-5f5f08bd0187")
 	)
 	(wire
 		(pts
@@ -2865,7 +2901,7 @@
 	)
 	(global_label "VALVE_PIN_OPEN"
 		(shape input)
-		(at 90.17 57.15 0)
+		(at 90.17 54.61 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -2875,7 +2911,7 @@
 		)
 		(uuid "213d1331-5b97-4f45-984a-86b11e1c1b6d")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 108.8186 57.15 0)
+			(at 108.8186 54.61 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2887,7 +2923,7 @@
 	)
 	(global_label "VALVE_PIN_CLOSE"
 		(shape input)
-		(at 90.17 54.61 0)
+		(at 90.17 57.15 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -2897,7 +2933,7 @@
 		)
 		(uuid "4a11cb7c-c189-42d5-8ef2-74ebccf20500")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 109.7257 54.61 0)
+			(at 109.7257 57.15 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3969,73 +4005,6 @@
 		)
 	)
 	(symbol
-		(lib_id "power:+3V3")
-		(at 60.96 119.38 90)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "a9bd99a9-ef73-4965-9963-1c1c646e0f54")
-		(property "Reference" "#PWR02"
-			(at 64.77 119.38 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Value" "+3V3"
-			(at 57.15 119.3799 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" ""
-			(at 60.96 119.38 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" ""
-			(at 60.96 119.38 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"+3V3\""
-			(at 60.96 119.38 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "4daf9086-4885-4148-87f7-7c523d5e48f5")
-		)
-		(instances
-			(project ""
-				(path "/83f7a9bc-2d3d-4563-8602-f70068480daf"
-					(reference "#PWR02")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "power:GND")
 		(at 90.17 90.17 0)
 		(unit 1)
@@ -4480,6 +4449,73 @@
 			(project "capstone_f5_kicad"
 				(path "/83f7a9bc-2d3d-4563-8602-f70068480daf"
 					(reference "U4")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:VCC")
+		(at 60.96 119.38 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "dcb8b3d9-d528-4fec-8e17-d49f092855c4")
+		(property "Reference" "#PWR02"
+			(at 64.77 119.38 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "VSYS"
+			(at 57.15 119.3799 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" ""
+			(at 60.96 119.38 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 60.96 119.38 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"VCC\""
+			(at 60.96 119.38 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "13ba47ac-68e2-4e78-9cd3-f650bd6f8081")
+		)
+		(instances
+			(project "capstone_f5_kicad"
+				(path "/83f7a9bc-2d3d-4563-8602-f70068480daf"
+					(reference "#PWR02")
 					(unit 1)
 				)
 			)
