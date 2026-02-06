@@ -13,8 +13,12 @@
  * one wire bus = gpio 11 (pin 15)
  *  - temperature sensors (ds18b20)
  * 
- * valve open pin  = gpio 14 (pin 19)
- * valve close pin = gpio 15 (pin 20)
+ * flow sensor pulse pin = gpio 20 (pin 26)
+ *  - flow sensor outputs pulses on this pin, which are counted to determine flow rate
+ *  
+ * 
+ * valve open pin  = gpio 18 (pin 24)
+ * valve close pin = gpio 17 (pin 22)
  *  - valve moves according to the following truth table:
  *      --------------------------------
  *      | open  | close |    action    |
@@ -45,13 +49,14 @@
 
 ////////////////////////////////////// configuration variables //////////////////////////////////////
 
-float temp_set_point = 80.0; // set point temperature in degrees celcius
+float temp_set_point = 45.0; // set point temperature in degrees celcius
 float temp_threshold = 2.0; // set point hystersis treshold value. bottom_temp = temp_set_point - temp_threshold
 
+const uint16_t valve_crack_time_ms = 838; // time to crack valve open from fully closed position in ms
 const uint16_t valve_movement_duration_max_ms = 1000; // maximum allowed time 
-const float kp = 0.5; // proportional scaling factor
+const float kp = 0.7; // proportional scaling factor
 
-const int16_t CYCLE_PERIOD_MS = 5000; // cycle period in ms, 5s by default
+const int16_t CYCLE_PERIOD_MS = 2500; // cycle period in ms, 5s by default
 
 const uint8_t TRACKING_SENSOR_INDEX = 1; // pick which temp sensor to track
 /*
@@ -59,6 +64,7 @@ const uint8_t TRACKING_SENSOR_INDEX = 1; // pick which temp sensor to track
  * 1: top sensor in water loop
  * 2: output sensor in water loop
 */
+
 
 ////////////////////////////////////// testing //////////////////////////////////////
 
@@ -80,9 +86,10 @@ bool emergency_stop_pressed = true; // TEMPORARY, SET TO TRUE TO DISABLE SYSTEM 
 #define ONE_WIRE_BUS 11     // temp sensor data pin = gp11 = phsyical pin 15
 #define TEMP_SENSOR_COUNT 3 // number of temperature sensors on the one wire bus
 
-#define VALVE_PIN_OPEN 17   // open = gp17 = physical pin 22
-#define VALVE_PIN_CLOSE 18  // close = gp18 = physical pin 24
+#define VALVE_PIN_OPEN 18   // open = gp18 = physical pin 24
+#define VALVE_PIN_CLOSE 17  // close = gp17 = physical pin 22
 
+#define PIN_FLOW_SENSOR_PULSE 20 // pulse pin for flow sensor = gp20 = physical pin 26
 
 ////////////////////////////////////// variables //////////////////////////////////////
 
@@ -104,18 +111,24 @@ static repeating_timer_t cycle;
 
 bool startup_mode = true; // used to track if system is in startup mode
 
+unsigned long flow_pulse_count = 0; // global variable to track flow sensor pulse count, updated in isr
+unsigned long flow_pulse_count_prev = 0;
+
+
 
 ////////////////////////////////////// timer handlers //////////////////////////////////////
 
 // valve movement timer
 int64_t timer_handler_movement(alarm_id_t id, __unused void *user_data) {
-  // if in startup mode and closing: open valve for 300ms after fully closed
-  if (startup_mode && current_state == states::close) {
+  if (flow_pulse_count > 0) {
+    // if there is some amount of flow, flow_pulse_count should be > 0, therefore stop the valve
+    current_state = states::stationary;
+  } else {
+    // if there is no flow, open the valve for 100ms and check again
     current_state = states::open;
-    add_alarm_in_ms(300, timer_handler_movement, NULL, false);
-    return false;
+    add_alarm_in_ms(50, timer_handler_movement, NULL, false);
   }
-  current_state = states::stationary;
+  flow_pulse_count = 0;
   return false;
 }
 
@@ -134,12 +147,23 @@ bool timer_handler_cycle(__unused struct repeating_timer *t) {
   digitalWrite(LED_BUILTIN, HIGH);
   add_alarm_in_ms(100, timer_handler_blink, NULL, false);
 
+  flow_pulse_count = 0; // reset flow pulse count every cycle
+
+  if (flow_pulse_count > 0) {
+    // if there is some amount of flow, flow_pulse_count should be > 0, therefore stop the valve
+    current_state = states::stationary;
+  } else {
+    // if there is no flow, open the valve for 100ms and check again
+    current_state = states::open;
+    add_alarm_in_ms(100, timer_handler_movement, NULL, false);
+  }
+
   // exit startup mode if temperature is higher than set point - offset
   if (temp[TRACKING_SENSOR_INDEX] > temp_set_point - temp_threshold) {
     startup_mode = false;
   }
 
-  if (startup_mode) return true; // pre-emptively return if in startup mode
+  if (startup_mode) {return true;} // pre-emptively return if in startup mode
 
   
   // set movement time based on temperature error
@@ -171,11 +195,15 @@ void emergency_stop() {
   }
 }
 
+void flow_sensor_isr() {
+  flow_pulse_count++;
+}
+
 
 ////////////////////////////////////// setup //////////////////////////////////////
 
 void setup() {
-  sleep_ms(5000); // delay to allow serial monitor to connect before printing anything
+  sleep_ms(4000); // delay to allow serial monitor to connect before printing anything
 
   Serial.begin(115200); // begin debug serial
   Serial.println("hello debug!");
@@ -189,9 +217,9 @@ void setup() {
   int i;
   for (i = 0; i < 10; i++) {
     digitalWrite(LED_BUILTIN, HIGH);
-    sleep_ms(100);
+    sleep_ms(200);
     digitalWrite(LED_BUILTIN, LOW);
-    sleep_ms(100);
+    sleep_ms(200);
   }
   Serial.println("heartbeat led init!");
 
@@ -211,6 +239,10 @@ void setup() {
     emergency_stop();
   }
 
+  // setup pulse counter interrupt
+  pinMode(PIN_FLOW_SENSOR_PULSE, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(PIN_FLOW_SENSOR_PULSE), flow_sensor_isr, RISING);
+
   // put system into startup state
   startup_mode = true;
   digitalWrite(VALVE_PIN_OPEN, LOW);
@@ -219,10 +251,10 @@ void setup() {
     sleep_ms(500);
     Serial.println(i);
   }
-  // sleep_ms(3500); // fully close valve
+
   digitalWrite(VALVE_PIN_OPEN, HIGH);
   digitalWrite(VALVE_PIN_CLOSE, LOW);
-  sleep_ms(850); // partially open valve
+  sleep_ms(valve_crack_time_ms); // partially open valve
   current_state = states::stationary;
   Serial.println("valve cracked!");
 
@@ -279,6 +311,10 @@ void loop() {
   Serial.printf("move time: %.2f\n", valve_movement_duration_ms); // print proportional move time
   Serial.printf("state: %d\n", current_state); // print current state
   Serial.printf("startup mode: %d\n", startup_mode); // print startup mode state
+
+  Serial.printf("pulse count: %d\n", flow_pulse_count); // print number of pulses counted for flow sensor
+  Serial.printf("pulse count diff: %d\n", flow_pulse_count - flow_pulse_count_prev);
+  flow_pulse_count_prev = flow_pulse_count;
 
   // set open/close gpio based on state
   switch (current_state) {
