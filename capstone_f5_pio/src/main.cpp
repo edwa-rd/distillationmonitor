@@ -49,37 +49,39 @@
 
 ////////////////////////////////////// configuration variables //////////////////////////////////////
 
-float temp_set_point = 45.0; // set point temperature in degrees celcius
-float temp_threshold = 2.0; // set point hystersis treshold value. bottom_temp = temp_set_point - temp_threshold
+const float TEMP_SET_POINT = 45.0; // set point temperature in degrees celcius
+const float TEMP_THRESHOLD = 2.0; // set point hystersis treshold value. bottom_temp = temp_set_point - temp_threshold
 
-const uint8_t flow_pulse_count_threshold = 2;
-const float flow_pulse_count_max_flow = 40.0;
+const uint8_t FLOW_PULSE_COUNT_THRESHOLD = 2; // "hysteresis" threshold from set point
+const int16_t PERIOD_FLOW_CALC_MS = 2000; // period of flow calculation timer
 
-const uint16_t valve_crack_time_ms = 838; // time to crack valve open from fully closed position in ms
-const uint16_t valve_movement_duration_max_ms = 250; // maximum allowed time 
-const float kp = 1.0; // proportional scaling factor
+const uint16_t VALVE_MOVEMENT_DURATION_MAX_MS = 250; // maximum time valve can move in one movement
+const float kp = 1.5; // proportional scaling factor
 
-const int16_t CYCLE_PERIOD_MS = 5000; // cycle period in ms, 5s by default
+const int16_t PERIOD_CYCLE_MS = 5000; // cycle period in ms, 5s by default
 
 const uint8_t TRACKING_SENSOR_INDEX = 1; // pick which temp sensor to track
 /*
- * 0: 1st sensor in water loop
- * 1: top sensor in water loop
- * 2: output sensor in water loop
+* 0: 1st sensor in water loop
+* 1: top sensor in water loop
+* 2: output sensor in water loop
 */
 
 
 ////////////////////////////////////// testing //////////////////////////////////////
 
-bool emergency_stop_pressed = true; // TEMPORARY, SET TO TRUE TO DISABLE SYSTEM AND FORCE LOOP TO COOL
-
-bool test_flow_st_pt = 0;
-
-
+bool emergency_stop_pressed = false; // TEMPORARY, SET TO TRUE TO DISABLE SYSTEM AND FORCE LOOP TO COOL
 
 
 
 ////////////////////////////////////// actual code //////////////////////////////////////
+
+////////////////////////////////////// function declarations //////////////////////////////////////
+
+void open_valve(uint32_t);
+void close_valve(uint32_t);
+
+
 
 ////////////////////////////////////// pins //////////////////////////////////////
 
@@ -104,6 +106,7 @@ enum movement_states {
   stationary // maintain current position
 };
 uint8_t valve_movement_state = movement_states::stationary; // valve movement state variable, "stationary" by default
+float valve_movement_duration_ms = 100.0; // how long valve should move for in ms, set during runtime based on temperature
 
 // used to set operation mode
 enum run_mode_states {
@@ -112,12 +115,12 @@ enum run_mode_states {
 };
 uint8_t run_mode = run_mode_states::startup; // run state variable, "startup" by default
 
-float valve_movement_duration_ms = 50.0; // how long valve should move for in ms, set during runtime based on temperature
 
 static repeating_timer_t cycle;
+static repeating_timer_t flow_calc;
 
-bool startup_mode = true; // used to track if system is in startup mode
 
+const float FLOW_PULSE_COUNT_MAX_FLOW = PERIOD_FLOW_CALC_MS * (8.5/100.0); // should be about 85 pulses/second max, changed based on PERIOD_FLOW_CALC_MS
 int32_t flow_pulse_count = 0; // global variable to track flow sensor pulse count, updated in isr
 int32_t flow_pulse_count_diff = 0;
 int32_t flow_pulse_count_target = 10; // target flow amount in pulses/second, set during run time
@@ -135,7 +138,6 @@ int64_t timer_handler_movement(alarm_id_t id, __unused void *user_data) {
     valve_movement_state = movement_states::open;
     add_alarm_in_ms(50, timer_handler_movement, NULL, false);
   }
-  flow_pulse_count = 0;
 
   // put valve into stationary state
   digitalWrite(PIN_VALVE_CLOSE, LOW);
@@ -160,40 +162,33 @@ bool timer_handler_cycle(__unused struct repeating_timer *t) {
   digitalWrite(LED_BUILTIN, HIGH);
   add_alarm_in_ms(100, timer_handler_blink, NULL, false);
 
-  test_flow_st_pt = !test_flow_st_pt;
-  if (test_flow_st_pt) {
-    flow_pulse_count_target = 70;
-  } else {
+  // preemptively return if in startup mode
+  if (run_mode == run_mode_states::startup) {
     flow_pulse_count_target = 10;
+    return true;
   }
 
-  // global timer cycle should interpret temperature and use that to set the flow target
-
-
-
-
-
-
-
-
-
+  // global cycle timer should interpret temperature and use that to set the flow target
   
-  // if (flow_pulse_count > 0) {
-  //   // if there is some amount of flow, flow_pulse_count should be > 0, therefore stop the valve
-  //   valve_movement_state = movement_states::stationary;
-  // } else {
-  //   // if there is no flow, open the valve for 100ms and check again
-  //   valve_movement_state = movement_states::open;
-  //   add_alarm_in_ms(100, timer_handler_movement, NULL, false)
-  // }
-  
-  // // exit startup mode if temperature is higher than set point - offset
-  // if (temp[TRACKING_SENSOR_INDEX] > temp_set_point - temp_threshold) {
-  //   startup_mode = false;
-  // }
 
-  if (run_mode == run_mode_states::startup) {return true;} // preemptively return if in startup mode
-  
+
+  return true; // return true for timer to repeat
+}
+
+bool timer_handler_flow_calc(__unused struct repeating_timer *t) {
+  // flow calculation
+  flow_pulse_count_diff = flow_pulse_count;
+  flow_pulse_count = 0;
+
+  // control valve position (based on flow)
+  valve_movement_duration_ms = VALVE_MOVEMENT_DURATION_MAX_MS*kp*(abs(flow_pulse_count_target-flow_pulse_count_diff)/FLOW_PULSE_COUNT_MAX_FLOW);
+
+  if (flow_pulse_count_diff > flow_pulse_count_target + FLOW_PULSE_COUNT_THRESHOLD) {
+    close_valve(valve_movement_duration_ms);
+  } else if (flow_pulse_count_diff < flow_pulse_count_target - FLOW_PULSE_COUNT_THRESHOLD) {
+    open_valve(valve_movement_duration_ms);
+  }
+
   return true; // return true for timer to repeat
 }
 
@@ -246,7 +241,7 @@ void setup() {
   // setup heartbeat LED
   pinMode(LED_BUILTIN, OUTPUT);
   int i;
-  for (i = 0; i < 10; i++) {
+  for (i = 0; i < 5; i++) {
     Serial.println("");
     digitalWrite(LED_BUILTIN, HIGH);
     sleep_ms(200);
@@ -279,6 +274,7 @@ void setup() {
   run_mode = run_mode_states::startup;
   flow_pulse_count_target = 15;
   
+  
   digitalWrite(PIN_VALVE_OPEN, LOW);
   digitalWrite(PIN_VALVE_CLOSE, HIGH);
   for (i = 0; i < 7; i++) { // usb disconnect sleep workaround
@@ -286,25 +282,21 @@ void setup() {
     Serial.println(i);
   }
   Serial.println("valve fully closed!");
-
+  
   digitalWrite(PIN_VALVE_OPEN, HIGH);
   digitalWrite(PIN_VALVE_CLOSE, LOW);
-  sleep_ms(valve_crack_time_ms);
   for (i = 0; i < 7; i++) { // usb disconnect sleep workaround
     sleep_ms(500);
     Serial.println(i);
   }
   Serial.println("valve fully opened!");
-
-
+  
 
   
   // these have to be the last thing in the setup for some reason
-  add_repeating_timer_ms(-1*CYCLE_PERIOD_MS, timer_handler_cycle, NULL, &cycle); // setup global cycle timer
+  add_repeating_timer_ms(-1*PERIOD_CYCLE_MS, timer_handler_cycle, NULL, &cycle); // setup global cycle timer
+  add_repeating_timer_ms(-1*PERIOD_FLOW_CALC_MS, timer_handler_flow_calc, NULL, &flow_calc); // setup global cycle timer
 }
-
-// TODO: add ESTOP functionality that forces valve open and does not let it close without full system reset or something
-
 
 
 ////////////////////////////////////// loop //////////////////////////////////////
@@ -340,20 +332,8 @@ void loop() {
     }
   }
 
-  // flow calculation
-  flow_pulse_count_diff = flow_pulse_count;
-  flow_pulse_count = 0;
 
-  // control valve position (based on flow)
-  valve_movement_duration_ms = valve_movement_duration_max_ms*kp*(abs(flow_pulse_count_target-flow_pulse_count_diff)/flow_pulse_count_max_flow);
 
-  if (flow_pulse_count_diff > flow_pulse_count_target + flow_pulse_count_threshold) {
-    close_valve(valve_movement_duration_ms);
-  } else if (flow_pulse_count_diff < flow_pulse_count_target - flow_pulse_count_threshold) {
-    open_valve(valve_movement_duration_ms);
-  } else {
-
-  }
   
   
   // print out all relevant information for monitoring
@@ -362,14 +342,11 @@ void loop() {
   for (i = 0; i < TEMP_SENSOR_COUNT; i++) {
     Serial.printf("temp %d: %.2f\n", i, temp[i]);
   }
-  Serial.printf("range: %.2f to %.2f\n", temp_set_point-temp_threshold, temp_set_point+temp_threshold); // print temp range
+  Serial.printf("range: %.2f to %.2f\n", TEMP_SET_POINT-TEMP_THRESHOLD, TEMP_SET_POINT+TEMP_THRESHOLD); // print temp range
   Serial.printf("move_state: %d\n", valve_movement_state); // print current state
   Serial.printf("move time: %.2f\n", valve_movement_duration_ms*kp); // print proportional move time
   
   Serial.printf("pulse target: %d\n", flow_pulse_count_target);
   Serial.printf("pulse count: %d\n", flow_pulse_count_diff); // print number of pulses counted for flow sensor
   
-
-
-
 }
