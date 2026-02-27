@@ -72,7 +72,7 @@ const uint8_t TRACKING_SENSOR_INDEX = 1; // pick which temp sensor to track
 
 ////////////////////////////////////// testing //////////////////////////////////////
 
-bool emergency_stop_pressed = true; // TEMPORARY, SET TO TRUE TO DISABLE SYSTEM AND FORCE LOOP TO COOL
+bool emergency_stop_pressed = false; // TEMPORARY, SET TO TRUE TO DISABLE SYSTEM AND FORCE LOOP TO COOL
 
 bool bypass_startup_valve_movement = false; // set to true to bypass valve movement at startup, use while running test to prevent temp spikes
 
