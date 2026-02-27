@@ -18,7 +18,7 @@ def cleanup(f):
 # --- CONFIGURATION ---
 SERIAL_PORT = 'COM13'
 BAUD_RATE = 38400 
-MAX_POINTS = 200   
+MAX_POINTS = 1000   
 KEEP_ALL_HISTORY = False  # Set to True if you want the graph to start at 0 and squish (getting slower over time)
 
 # print an indicator that the system is ready for hte reset button to be pressed
