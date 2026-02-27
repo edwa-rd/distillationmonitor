@@ -49,7 +49,15 @@
 
 ////////////////////////////////////// configuration variables //////////////////////////////////////
 
-const float TEMP_SET_POINT = 63.0; // set point temperature in degrees celcius
+const float TEMP_SET_POINT = 45.0; // set point temperature in degrees celcius
+/* 
+ * target temps
+ * isopronanol 
+ *   minimum: 48.0 C ?
+ *   consistent output: 63.0 C
+ * 
+*/
+
 const float TEMP_THRESHOLD = 1.0; // set point hystersis treshold value. bottom_temp = temp_set_point - temp_threshold
 
 const uint8_t FLOW_PULSE_COUNT_THRESHOLD = 1; // "hysteresis" threshold from set point
@@ -74,7 +82,7 @@ const uint8_t TRACKING_SENSOR_INDEX = 1; // pick which temp sensor to track
 
 bool emergency_stop_pressed = false; // TEMPORARY, SET TO TRUE TO DISABLE SYSTEM AND FORCE LOOP TO COOL
 
-bool bypass_startup_valve_movement = false; // set to true to bypass valve movement at startup, use while running test to prevent temp spikes
+bool bypass_startup_valve_movement = true; // set to true to bypass valve movement at startup, use while running test to prevent temp spikes
 
 
 
