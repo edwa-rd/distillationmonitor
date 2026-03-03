@@ -15,13 +15,15 @@
  * Pin 6 (TX) → GP1 (RX)
  * Pin 7 (RX) → GP0 (TX)
  */
-
 #include <Arduino.h>
 
-#define MTCH_BAUD 38400
-#define FILTER_LEN 10
-#define PLOT_CENTER 500
+#define MTCH_BAUD          38400
+#define FILTER_LEN         10
+#define ALERT_SAMPLE_COUNT 5
 
+#define BASELINE           600
+#define ETHANOL_THRESHOLD  700
+#define METHANOL_THRESHOLD 800
 
 String uartLine = "";
 float filterBuffer[FILTER_LEN];
@@ -30,6 +32,9 @@ bool filterFilled = false;
 float filteredDelta = 0.0f;
 float prevFiltered = 0.0f;
 unsigned long startTime;
+
+int prevZone = 0;
+int alertSamplesRemaining = 0;
 
 float movingAverage(float val) {
   filterBuffer[filterIndex++] = val;
@@ -46,60 +51,75 @@ float movingAverage(float val) {
 }
 
 void processLine(const String &line) {
-
-  // Skip non-numeric lines
   if (!isDigit(line[0])) return;
 
   int standardVal = 0;
   int deltaVal = 0;
 
   if (sscanf(line.c_str(), "%d %d", &standardVal, &deltaVal) == 2) {
-
     prevFiltered = filteredDelta;
     filteredDelta = movingAverage((float)deltaVal);
-    float slope = filteredDelta - prevFiltered;
-
     unsigned long elapsed = (millis() - startTime) / 1000;
 
-    // Offset values for plotting
-    int standardPlot = PLOT_CENTER + deltaVal;   // centered using reference
-    float deltaPlot = PLOT_CENTER + filteredDelta;
+    // Determine current zone
+    int currentZone = 0;
+    if (standardVal >= METHANOL_THRESHOLD) {
+      currentZone = 2;
+    } else if (standardVal >= ETHANOL_THRESHOLD) {
+      currentZone = 1;
+    } else {
+      currentZone = 0;
+    }
 
-    // ===== Serial Monitor output (readable text) =====
+    // Trigger 5-sample alert when crossing into a higher zone
+    if (currentZone > prevZone) {
+      alertSamplesRemaining = ALERT_SAMPLE_COUNT;
+    }
+
+    // Print alert based on zone
+    if (currentZone == 2) {
+      if (alertSamplesRemaining > 0) {
+        Serial.println("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
+        Serial.println("!!!      METHANOL DETECTED          !!!");
+        Serial.println("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
+      } else {
+        Serial.println(">>> METHANOL PRESENT <<<");
+      }
+    } else if (currentZone == 1) {
+      if (alertSamplesRemaining > 0) {
+        Serial.println("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
+        Serial.println("!!!      ETHANOL DETECTED           !!!");
+        Serial.println("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
+      } else {
+        Serial.println(">>> ETHANOL PRESENT <<<");
+      }
+    }
+
+    if (alertSamplesRemaining > 0) {
+      alertSamplesRemaining--;
+    }
+
+    prevZone = currentZone;
+
+    // Serial Monitor output
     Serial.print(elapsed);
     Serial.print("s\tSTD=");
     Serial.print(standardVal);
     Serial.print("\tDELTA=");
-    Serial.print(deltaVal);
-    Serial.print("\tFILT=");
-    Serial.print(filteredDelta, 2);
-    Serial.print("\tSLOPE=");
-    Serial.println(slope, 4);
-
-    // ===== Serial Plotter output =====
-    // Each value gets its own graph line
-    Serial.print("STD_PLOT:");
-    Serial.print(standardPlot);
-    Serial.print("\tDELTA_PLOT:");
-    Serial.println(deltaPlot);
+    Serial.println(deltaVal);
   }
 }
-
 
 void setup() {
   Serial.begin(38400);
   delay(150);
-  
   startTime = millis();
-  
   Serial.println("========================================");
   Serial.println("MTCH9010 + Pico - Methanol Detection");
   Serial.println("========================================\n");
-  
   Serial1.begin(MTCH_BAUD);
-  
-  Serial.println("Time\tSTD\tDELTA\tFILT\tSLOPE");
-  Serial.println("------------------------------------------------");
+  Serial.println("Time\tSTD\tDELTA");
+  Serial.println("------------------------");
 }
 
 void loop() {
