@@ -58,11 +58,16 @@ const float TEMP_SET_POINT = 45.0; // set point temperature in degrees celcius
  * 
 */
 
-const float TEMP_THRESHOLD = 1.0; // set point hystersis treshold value. bottom_temp = temp_set_point - temp_threshold
+const float TEMP_THRESHOLD = 0.5; // set point hystersis treshold value. bottom_temp = temp_set_point - temp_threshold
 
 const uint8_t FLOW_PULSE_COUNT_THRESHOLD = 1; // "hysteresis" threshold from set point
 const int16_t PERIOD_FLOW_CALC_MS = 2000; // period of flow calculation timer
-const uint8_t FLOW_PULSE_COUNT_TARGET_STARTUP = 5;
+const uint8_t FLOW_PULSE_COUNT_TARGET_STARTUP = 35;
+/*
+ * flow pulse count set points
+ * ~35 for 21.5 C input water basically doesnt flow
+ * 
+*/
 const uint8_t FLOW_PULSE_COUNT_TARGET_INCREMENT = 1;
 
 const uint16_t VALVE_MOVEMENT_DURATION_MAX_MS = 250; // maximum time valve can move in one movement
