@@ -16,6 +16,7 @@
  * Pin 7 (RX) → GP0 (TX)
  */
 #include <Arduino.h>
+#include <HX711.h>
 
 #define MTCH_BAUD          38400
 #define FILTER_LEN         10
@@ -25,6 +26,13 @@
 #define ETHANOL_THRESHOLD  700
 #define METHANOL_THRESHOLD 800
 
+// stuff for the loadcell to work
+const int LOADCELL_DOUT_PIN = 2;
+const int LOADCELL_SCK_PIN = 3;
+
+HX711 scale;
+
+// stuff for the uart reader to work
 String uartLine = "";
 float filterBuffer[FILTER_LEN];
 int filterIndex = 0;
@@ -36,6 +44,7 @@ unsigned long startTime;
 int prevZone = 0;
 int alertSamplesRemaining = 0;
 
+// implementation of a moving average filter
 float movingAverage(float val) {
   filterBuffer[filterIndex++] = val;
   if (filterIndex >= FILTER_LEN) {
@@ -50,6 +59,7 @@ float movingAverage(float val) {
   return sum / count;
 }
 
+// processing of the uart stream
 void processLine(const String &line) {
   if (!isDigit(line[0])) return;
 
@@ -59,7 +69,7 @@ void processLine(const String &line) {
   if (sscanf(line.c_str(), "%d %d", &standardVal, &deltaVal) == 2) {
     prevFiltered = filteredDelta;
     filteredDelta = movingAverage((float)deltaVal);
-    unsigned long elapsed = (millis() - startTime) / 1000;
+    //unsigned long elapsed = (millis() - startTime) / 1000;
 
     // Determine current zone
     int currentZone = 0;
@@ -102,7 +112,7 @@ void processLine(const String &line) {
     prevZone = currentZone;
 
     // Serial Monitor output
-    Serial.print(elapsed);
+    // Serial.print(elapsed);
     Serial.print("s\tSTD=");
     Serial.print(standardVal);
     Serial.print("\tDELTA=");
@@ -110,26 +120,69 @@ void processLine(const String &line) {
   }
 }
 
+void scale_output(){
+  Serial.printf("\tMASS= %.1f\n", scale.get_units(10));
+}
+
 void setup() {
   Serial.begin(38400);
-  delay(150);
+  delay(3000);
+
+  // setup for the scale
+  Serial.println("Scale Initialization");
+  scale.begin(LOADCELL_DOUT_PIN, LOADCELL_SCK_PIN); // initialize the pins that will be used for both data and clock communications
+  scale.set_scale(1035.f); // sets the scale calibration taken from a known weight
+  scale.tare(); // resets the scale to 0
+  Serial.println("Scale Initialized");
+
+  // setup for the output serial stream
   startTime = millis();
   Serial.println("========================================");
   Serial.println("MTCH9010 + Pico - Methanol Detection");
   Serial.println("========================================\n");
   Serial1.begin(MTCH_BAUD);
-  Serial.println("Time\tSTD\tDELTA");
-  Serial.println("------------------------");
+  Serial2.begin(MTCH_BAUD); // added 
+  Serial.println("Time\tSTD1\tDELTA1\tSTD2\tDELTA2\tMASS"); // added additional headings for the new data
+  Serial.println("--------------------------------------------");
 }
 
 void loop() {
-  while (Serial1.available()) {
-    char c = Serial1.read();
-    if (c == '\n') {
-      processLine(uartLine);
-      uartLine = "";
-    } else if (c != '\r') {
-      uartLine += c;
+  // need to do some testing to see if this even works like i want it to once i have something on the serial port.
+  while (Serial1.available() || Serial2.available()) {
+    Serial.print((millis() - startTime) / 1000); // prints the time elapsed since start
+
+    if (Serial1.available()){
+      // block to read the serial input for serial1
+      char c = Serial1.read();
+      if (c == '\n') {
+        processLine(uartLine);
+        uartLine = "";
+      } else if (c != '\r') {
+        uartLine += c;
+      }
+    }else {
+      Serial.printf("\t\0\t\0");
+    }
+
+    if (Serial2.available()){
+      // block to read the serial input for serial2
+      char c = Serial2.read();
+      if (c == '\n') {
+        processLine(uartLine);
+        uartLine = "";
+      } else if (c != '\r') {
+        uartLine += c;
+      }
+    }else {
+      Serial.printf("\t\0\t\0");
+    }
+
+    if (scale.is_ready()){  
+      // block to read the scale value
+      scale_output(); // may have to be moved for better alignment... need to run it with a serial port
+    }else {
+      Serial.printf("\t\0\n");
     }
   }
 }
+  
