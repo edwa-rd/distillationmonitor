@@ -2343,27 +2343,160 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "symbols_capstone_f5:Valve_Motorized_3pin"
+		(symbol "symbols_capstone_f5:Flow_Sensor_3pin"
 			(exclude_from_sim no)
 			(in_bom yes)
 			(on_board yes)
-			(property "Reference" "U?"
-				(at -5.08 7.62 0)
+			(property "Reference" "U6"
+				(at -5.08 6.35 0)
+				(do_not_autoplace)
 				(effects
 					(font
 						(size 1.27 1.27)
 					)
 				)
 			)
-			(property "Value" ""
+			(property "Value" "~"
+				(at 0 -1.27 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical"
 				(at 0 0 0)
 				(effects
 					(font
 						(size 1.27 1.27)
 					)
+					(hide yes)
 				)
 			)
-			(property "Footprint" ""
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "Flow_Sensor_3pin_0_1"
+				(rectangle
+					(start -6.35 5.08)
+					(end 6.35 -5.08)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type color)
+						(color 255 255 194 1)
+					)
+				)
+			)
+			(symbol "Flow_Sensor_3pin_1_1"
+				(text "Flow Sensor"
+					(at 0 -6.35 0)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(pin input line
+					(at -8.89 2.54 0)
+					(length 2.54)
+					(name "VCC_(R)"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -8.89 0 0)
+					(length 2.54)
+					(name "SIGNAL_(Y)"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -8.89 -2.54 0)
+					(length 2.54)
+					(name "GND_(B)"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "symbols_capstone_f5:Valve_Motorized_3pin"
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "U2"
+				(at -6.096 7.62 0)
+				(do_not_autoplace)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "~"
+				(at 6.35 0.0001 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+					(hide yes)
+				)
+			)
+			(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical"
 				(at 0 0 0)
 				(effects
 					(font
@@ -2405,17 +2538,25 @@
 				)
 			)
 			(symbol "Valve_Motorized_3pin_1_1"
+				(text "Valve"
+					(at -3.81 -5.08 0)
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
 				(pin input line
 					(at -8.89 3.81 0)
 					(length 2.54)
-					(name "OPEN"
+					(name "OPEN_(R)"
 						(effects
 							(font
 								(size 1.27 1.27)
 							)
 						)
 					)
-					(number "R"
+					(number "2"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2426,14 +2567,14 @@
 				(pin input line
 					(at -8.89 1.27 0)
 					(length 2.54)
-					(name "CLOSE"
+					(name "CLOSE_(B)"
 						(effects
 							(font
 								(size 1.27 1.27)
 							)
 						)
 					)
-					(number "B"
+					(number "3"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2444,14 +2585,14 @@
 				(pin input line
 					(at -8.89 -1.27 0)
 					(length 2.54)
-					(name "GND"
+					(name "GND_(Y)"
 						(effects
 							(font
 								(size 1.27 1.27)
 							)
 						)
 					)
-					(number "Y"
+					(number "1"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2462,6 +2603,96 @@
 			)
 			(embedded_fonts no)
 		)
+	)
+	(text "12v power input\n"
+		(exclude_from_sim no)
+		(at 177.8 75.692 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+		(uuid "11ea76a8-eec6-4f25-a62f-a652b8a8556f")
+	)
+	(text "vsys input/output header"
+		(exclude_from_sim no)
+		(at 180.594 88.392 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+		(uuid "4444963d-d468-43eb-a51d-00a6d4f8b9cc")
+	)
+	(text "need:"
+		(exclude_from_sim no)
+		(at 170.688 72.39 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+		(uuid "471dc01d-19dd-41a8-8057-46125178453a")
+	)
+	(text "resistors?"
+		(exclude_from_sim no)
+		(at 171.704 47.498 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+		(uuid "4874f35e-ffca-4013-b41f-6a6af837bbce")
+	)
+	(text "estop button connector"
+		(exclude_from_sim no)
+		(at 180.848 83.82 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+		(uuid "4d224e11-c90d-4d06-bd1f-5b02418f0531")
+	)
+	(text "i2c connector + pullups"
+		(exclude_from_sim no)
+		(at 180.34 92.71 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+		(uuid "4ff2b161-321e-4726-b867-c4e0228ec23e")
+	)
+	(text "mounting holes"
+		(exclude_from_sim no)
+		(at 180.086 96.012 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+		(uuid "6ad67c5d-299f-4eb6-b9d6-938c72808465")
+	)
+	(text "major features:\n- onewire bus for temp sensors\n- valve control pins\n- pico\n- flow sensor connector\n"
+		(exclude_from_sim no)
+		(at 223.012 73.152 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+		(uuid "b1baf64c-e811-4b3a-b744-9debed45dd69")
+	)
+	(text "screen?\n"
+		(exclude_from_sim no)
+		(at 174.752 79.756 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+		(uuid "cc054211-136c-4dfa-9764-4498b8b54457")
 	)
 	(junction
 		(at 60.96 173.99)
@@ -2539,6 +2770,16 @@
 	)
 	(wire
 		(pts
+			(xy 87.63 62.23) (xy 90.17 62.23)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "10c61d92-e67d-4ce3-b808-6b2de5061a18")
+	)
+	(wire
+		(pts
 			(xy 180.34 41.91) (xy 180.34 44.45)
 		)
 		(stroke
@@ -2589,6 +2830,16 @@
 	)
 	(wire
 		(pts
+			(xy 153.67 142.24) (xy 153.67 144.78)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2f9907b5-7677-4b97-920b-c934d7fca00d")
+	)
+	(wire
+		(pts
 			(xy 64.77 100.33) (xy 64.77 104.14)
 		)
 		(stroke
@@ -2609,7 +2860,7 @@
 	)
 	(wire
 		(pts
-			(xy 76.2 140.97) (xy 88.9 140.97)
+			(xy 76.2 140.97) (xy 91.44 140.97)
 		)
 		(stroke
 			(width 0)
@@ -2729,13 +2980,23 @@
 	)
 	(wire
 		(pts
-			(xy 87.63 138.43) (xy 88.9 138.43)
+			(xy 87.63 138.43) (xy 91.44 138.43)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
 		(uuid "8b1a0bf0-ffd5-4015-a081-b8811119a55b")
+	)
+	(wire
+		(pts
+			(xy 151.13 139.7) (xy 154.94 139.7)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "92c6e084-36dc-4104-99b9-40193dfa2f7e")
 	)
 	(wire
 		(pts
@@ -2749,7 +3010,7 @@
 	)
 	(wire
 		(pts
-			(xy 87.63 135.89) (xy 87.63 138.43)
+			(xy 87.63 138.43) (xy 87.63 135.89)
 		)
 		(stroke
 			(width 0)
@@ -2789,13 +3050,33 @@
 	)
 	(wire
 		(pts
-			(xy 88.9 143.51) (xy 87.63 143.51)
+			(xy 91.44 143.51) (xy 87.63 143.51)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
 		(uuid "b9f02e6b-5067-401c-adae-5264221e3e43")
+	)
+	(wire
+		(pts
+			(xy 153.67 134.62) (xy 153.67 137.16)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ba672d53-f1b6-4304-9a4d-edbcae76f554")
+	)
+	(wire
+		(pts
+			(xy 153.67 137.16) (xy 154.94 137.16)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c8cad0e8-f0e4-43d2-bb74-6606de9a8fe5")
 	)
 	(wire
 		(pts
@@ -2806,6 +3087,16 @@
 			(type default)
 		)
 		(uuid "cb854256-47d3-47ac-9001-cdaf2e2d23c7")
+	)
+	(wire
+		(pts
+			(xy 154.94 142.24) (xy 153.67 142.24)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "cffce599-434d-4bec-8cdf-0f23f81e4812")
 	)
 	(wire
 		(pts
@@ -2877,7 +3168,7 @@
 		)
 		(uuid "fc1c6b6d-0b88-47ae-a4af-46505ccb8bf6")
 	)
-	(global_label "VALVE_PIN_CLOSE"
+	(global_label "PIN_VALVE_CLOSE"
 		(shape input)
 		(at 48.26 140.97 180)
 		(fields_autoplaced yes)
@@ -2895,50 +3186,6 @@
 					(size 1.27 1.27)
 				)
 				(justify right)
-				(hide yes)
-			)
-		)
-	)
-	(global_label "VALVE_PIN_OPEN"
-		(shape input)
-		(at 90.17 54.61 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "213d1331-5b97-4f45-984a-86b11e1c1b6d")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 108.8186 54.61 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-				(hide yes)
-			)
-		)
-	)
-	(global_label "VALVE_PIN_CLOSE"
-		(shape input)
-		(at 90.17 57.15 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "4a11cb7c-c189-42d5-8ef2-74ebccf20500")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 109.7257 57.15 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
 				(hide yes)
 			)
 		)
@@ -2965,7 +3212,7 @@
 			)
 		)
 	)
-	(global_label "VALVE_PIN_OPEN"
+	(global_label "PIN_VALVE_OPEN"
 		(shape input)
 		(at 48.26 135.89 180)
 		(fields_autoplaced yes)
@@ -2978,6 +3225,94 @@
 		(uuid "6a94bda0-de09-4ba1-8397-d4c877727f68")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 29.6114 135.89 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "PIN_VALVE_OPEN"
+		(shape input)
+		(at 90.17 57.15 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "6ce21ff9-5ed9-48ea-98e3-f9217aa7a997")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 108.8186 57.15 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "PIN_FLOW_SENSOR_PULSE"
+		(shape input)
+		(at 90.17 62.23 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "7418b6c4-dbe7-46d6-9b08-e8e547f8e738")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 117.648 62.23 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "PIN_VALVE_CLOSE"
+		(shape input)
+		(at 90.17 54.61 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "c0bf5ea6-16f6-45d4-a854-2bc81d0b45e6")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 109.7257 54.61 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "PIN_FLOW_SENSOR_PULSE"
+		(shape input)
+		(at 151.13 139.7 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "f7acb9f5-dde3-44fd-83a7-b3edb4c2d17c")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 123.652 139.7 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3340,77 +3675,6 @@
 		)
 	)
 	(symbol
-		(lib_id "Sensor_Temperature:DS18B20")
-		(at 180.34 34.29 90)
-		(mirror x)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "5a49cb7b-e420-4090-a42e-49d0086d5e77")
-		(property "Reference" "U5"
-			(at 180.34 24.13 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "DS18B20"
-			(at 180.34 26.67 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Package_TO_SOT_THT:TO-92_Inline"
-			(at 186.69 8.89 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "http://datasheets.maximintegrated.com/en/ds/DS18B20.pdf"
-			(at 173.99 30.48 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" "Programmable Resolution 1-Wire Digital Thermometer TO-92"
-			(at 180.34 34.29 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "2"
-			(uuid "38d8927a-712a-4494-b9ff-71d7424d5cfa")
-		)
-		(pin "3"
-			(uuid "50ba4bbe-1d24-49d1-b751-e4adb9451ff6")
-		)
-		(pin "1"
-			(uuid "dd8ecf3c-209d-4b5f-a204-2589f153036c")
-		)
-		(instances
-			(project "capstone_f5_kicad"
-				(path "/83f7a9bc-2d3d-4563-8602-f70068480daf"
-					(reference "U5")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "power:GND")
 		(at 87.63 148.59 0)
 		(unit 1)
@@ -3569,7 +3833,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Package_TO_SOT_THT:TO-92_Inline"
+		(property "Footprint" "Connector_JST:JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical"
 			(at 140.97 8.89 0)
 			(effects
 				(font
@@ -3615,8 +3879,80 @@
 		)
 	)
 	(symbol
+		(lib_id "Sensor_Temperature:DS18B20")
+		(at 180.34 34.29 90)
+		(mirror x)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "82fdcdc4-ce3c-49cb-8efc-fdce01f60558")
+		(property "Reference" "U5"
+			(at 180.34 24.13 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "DS18B20"
+			(at 180.34 26.67 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Connector_JST:JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical"
+			(at 186.69 8.89 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "http://datasheets.maximintegrated.com/en/ds/DS18B20.pdf"
+			(at 173.99 30.48 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Programmable Resolution 1-Wire Digital Thermometer TO-92"
+			(at 180.34 34.29 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "2"
+			(uuid "36fe8d8a-3eef-4182-b93d-74625031a825")
+		)
+		(pin "3"
+			(uuid "a73e5a40-0fb5-492a-b21f-63e7fcddf6cf")
+		)
+		(pin "1"
+			(uuid "73173dbe-3666-4b8a-b21c-4247ab6ce7f4")
+		)
+		(instances
+			(project "capstone_f5_kicad"
+				(path "/83f7a9bc-2d3d-4563-8602-f70068480daf"
+					(reference "U5")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "symbols_capstone_f5:Valve_Motorized_3pin")
-		(at 97.79 142.24 0)
+		(at 100.33 142.24 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -3624,7 +3960,7 @@
 		(dnp no)
 		(uuid "86434c46-de49-42ee-a92c-e664dde80bb9")
 		(property "Reference" "U2"
-			(at 91.694 134.62 0)
+			(at 94.234 134.62 0)
 			(do_not_autoplace yes)
 			(effects
 				(font
@@ -3633,8 +3969,8 @@
 				(justify left)
 			)
 		)
-		(property "Value" "~"
-			(at 104.14 142.2399 0)
+		(property "Value" "VALVE"
+			(at 106.68 142.2399 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3643,8 +3979,8 @@
 				(hide yes)
 			)
 		)
-		(property "Footprint" ""
-			(at 97.79 142.24 0)
+		(property "Footprint" "Connector_JST:JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical"
+			(at 100.33 142.24 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3653,7 +3989,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 97.79 142.24 0)
+			(at 100.33 142.24 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3662,7 +3998,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 97.79 142.24 0)
+			(at 100.33 142.24 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3670,19 +4006,91 @@
 				(hide yes)
 			)
 		)
-		(pin "R"
+		(pin "3"
 			(uuid "5d291c2e-3248-4a43-af87-d0e155ba4956")
 		)
-		(pin "B"
+		(pin "1"
 			(uuid "68e40b77-ce6f-4009-bd6f-3206dc18a945")
 		)
-		(pin "Y"
+		(pin "2"
 			(uuid "ad30709b-e0bd-435b-9ede-91fd9180aa75")
 		)
 		(instances
 			(project ""
 				(path "/83f7a9bc-2d3d-4563-8602-f70068480daf"
 					(reference "U2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Sensor_Temperature:DS18B20")
+		(at 157.48 34.29 90)
+		(mirror x)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "88264ae8-b2ae-41ca-ad62-85716be13587")
+		(property "Reference" "U4"
+			(at 157.48 24.13 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "DS18B20"
+			(at 157.48 26.67 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Connector_JST:JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical"
+			(at 163.83 8.89 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "http://datasheets.maximintegrated.com/en/ds/DS18B20.pdf"
+			(at 151.13 30.48 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Programmable Resolution 1-Wire Digital Thermometer TO-92"
+			(at 157.48 34.29 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "2"
+			(uuid "dd26df07-f28b-4df2-acca-9c60fd6ed56f")
+		)
+		(pin "3"
+			(uuid "f3f32a12-f728-4ace-9ce0-4ec83eaabc48")
+		)
+		(pin "1"
+			(uuid "8d32510a-a86c-4824-9419-2644cb60f996")
+		)
+		(instances
+			(project "capstone_f5_kicad"
+				(path "/83f7a9bc-2d3d-4563-8602-f70068480daf"
+					(reference "U4")
 					(unit 1)
 				)
 			)
@@ -4137,6 +4545,145 @@
 		)
 	)
 	(symbol
+		(lib_id "symbols_capstone_f5:Flow_Sensor_3pin")
+		(at 163.83 139.7 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "bdecde2b-1ea2-484b-9136-762b0309aa3a")
+		(property "Reference" "U6"
+			(at 158.75 133.35 0)
+			(do_not_autoplace yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "FLOW"
+			(at 163.83 140.97 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Footprint" "Connector_JST:JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical"
+			(at 163.83 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 163.83 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 163.83 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "2"
+			(uuid "ada8a575-b1e3-4161-87e4-efacbecadcee")
+		)
+		(pin "3"
+			(uuid "372e9d7d-0655-4cf7-bedf-1e2d0d597321")
+		)
+		(pin "1"
+			(uuid "7d638c14-af6d-4cb7-b203-f3c9074cfe9e")
+		)
+		(instances
+			(project ""
+				(path "/83f7a9bc-2d3d-4563-8602-f70068480daf"
+					(reference "U6")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 153.67 144.78 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "c1532c35-8e50-46ed-b181-859fb8f7f7bc")
+		(property "Reference" "#PWR018"
+			(at 153.67 151.13 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 153.67 149.86 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 153.67 144.78 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 153.67 144.78 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 153.67 144.78 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "129948b1-2e24-4b2f-bd16-5a0c846f61d3")
+		)
+		(instances
+			(project "capstone_f5_kicad"
+				(path "/83f7a9bc-2d3d-4563-8602-f70068480daf"
+					(reference "#PWR018")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "power:+12V")
 		(at 66.04 119.38 270)
 		(unit 1)
@@ -4318,6 +4865,72 @@
 	)
 	(symbol
 		(lib_id "power:+3V3")
+		(at 153.67 134.62 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "cdb6d559-ff7d-4dfd-861b-fc029ddbd1c1")
+		(property "Reference" "#PWR017"
+			(at 153.67 138.43 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+3V3"
+			(at 153.67 129.54 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 153.67 134.62 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 153.67 134.62 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"+3V3\""
+			(at 153.67 134.62 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "4643a692-447a-4d25-8bdc-954b565e339f")
+		)
+		(instances
+			(project "capstone_f5_kicad"
+				(path "/83f7a9bc-2d3d-4563-8602-f70068480daf"
+					(reference "#PWR017")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+3V3")
 		(at 48.26 146.05 90)
 		(unit 1)
 		(exclude_from_sim no)
@@ -4378,77 +4991,6 @@
 			(project "capstone_f5_kicad"
 				(path "/83f7a9bc-2d3d-4563-8602-f70068480daf"
 					(reference "#PWR04")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Sensor_Temperature:DS18B20")
-		(at 157.48 34.29 90)
-		(mirror x)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "db9b2db7-c35e-4882-a756-ed643efabfd7")
-		(property "Reference" "U4"
-			(at 157.48 24.13 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "DS18B20"
-			(at 157.48 26.67 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Package_TO_SOT_THT:TO-92_Inline"
-			(at 163.83 8.89 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "http://datasheets.maximintegrated.com/en/ds/DS18B20.pdf"
-			(at 151.13 30.48 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" "Programmable Resolution 1-Wire Digital Thermometer TO-92"
-			(at 157.48 34.29 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "2"
-			(uuid "2efded87-d461-43f4-b4ce-17aa59dc042c")
-		)
-		(pin "3"
-			(uuid "549b7453-bd62-4bb4-9089-79caad0c5b2a")
-		)
-		(pin "1"
-			(uuid "53e08c30-aed1-4545-9f04-35c60a2f87c2")
-		)
-		(instances
-			(project "capstone_f5_kicad"
-				(path "/83f7a9bc-2d3d-4563-8602-f70068480daf"
-					(reference "U4")
 					(unit 1)
 				)
 			)
