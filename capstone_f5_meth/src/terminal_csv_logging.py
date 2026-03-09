@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 import matplotlib.animation as animation
 
 # ── Config ───────────────────────────────────────────────────────────────────
-PORT      = "/dev/tty.usbmodem1101"  # Change to your Pico's port
+PORT      = "COM5"  # Change to your Pico's port
 BAUD      = 38400
 DATA_DIR  = str(Path.home() / "Desktop" / "methanol_logs")
 OG_PATH   = f"{DATA_DIR}/monitor_data_"
@@ -75,7 +75,7 @@ def serial_reader(writer, f):
                         std_val2 = int(line.split("STD2=")[1].split("\t")[0].strip()) 
                         delta_val1 = line.split("DELTA1=")[1].split("\t")[0].strip()
                         delta_val2 = line.split("DELTA2=")[1].split("\t")[0].strip()
-                        mass_val = line.split("MASS=")[1].strip()
+                        mass_val = float(line.split("MASS=")[1].strip())
 
                         writer.writerow([time_val, std_val1, delta_val1, std_val2, delta_val2, mass_val, alert_line]) #extended the writer to have the new values
                         f.flush()
@@ -97,108 +97,130 @@ def serial_reader(writer, f):
 
 
 # ── Live graph (main thread) ──────────────────────────────────────────────────
-def build_graph():
-    fig, ax = plt.subplots(figsize=(13, 5))
-    fig.patch.set_facecolor("#0d0d0d")
-    ax.set_facecolor("#111111")
+# def build_graph():
+#     fig, ax = plt.subplots(figsize=(13, 5))
+#     fig.patch.set_facecolor("#0d0d0d")
+#     ax.set_facecolor("#111111")
 
-    fig.suptitle(
-        "Methanol Sensor  —  STD Live Monitor",
-        fontsize=13, fontweight="bold",
-        color="#e0e0e0", fontfamily="monospace"
-    )
-    ax.set_xlabel("Time (s)", color="#888888", fontfamily="monospace")
-    ax.set_ylabel("STD Value", color="#888888", fontfamily="monospace")
-    ax.tick_params(colors="#666666")
-    for spine in ax.spines.values():
-        spine.set_edgecolor("#2a2a2a")
-    ax.grid(True, color="#1c1c1c", linewidth=0.8, linestyle="--")
+#     fig.suptitle(
+#         "Methanol Sensor  —  STD Live Monitor",
+#         fontsize=13, fontweight="bold",
+#         color="#e0e0e0", fontfamily="monospace"
+#     )
+#     ax.set_xlabel("Time (s)", color="#888888", fontfamily="monospace")
+#     ax.set_ylabel("STD Value", color="#888888", fontfamily="monospace")
+#     ax.tick_params(colors="#666666")
+#     for spine in ax.spines.values():
+#         spine.set_edgecolor("#2a2a2a")
+#     ax.grid(True, color="#1c1c1c", linewidth=0.8, linestyle="--")
 
-    line,  = ax.plot([], [], color="#00e5ff", linewidth=1.8, solid_capstyle="round", zorder=3)
-    dot,   = ax.plot([], [], "o", color="#ffffff", markersize=5, zorder=4)
-    fills  = []
-    vlines = []
-    status = ax.text(
-        0.01, 0.97, "● WAITING FOR DATA",
-        transform=ax.transAxes, color="#444444",
-        fontsize=8, fontfamily="monospace", va="top"
-    )
+#     line,  = ax.plot([], [], color="#00e5ff", linewidth=1.8, solid_capstyle="round", zorder=3)
+#     dot,   = ax.plot([], [], "o", color="#ffffff", markersize=5, zorder=4)
+#     fills  = []
+#     vlines = []
+#     status = ax.text(
+#         0.01, 0.97, "● WAITING FOR DATA",
+#         transform=ax.transAxes, color="#444444",
+#         fontsize=8, fontfamily="monospace", va="top"
+#     )
 
-    def animate(_):
-        with data_lock:
-            xs     = list(times)
-            ys     = list(std_vals1)
-            alerts = list(alert_msgs)
+#     def animate(_):
+#         with data_lock:
+#             xs     = list(times)
+#             ys     = list(std_vals1)
+#             alerts = list(alert_msgs)
 
-        if len(xs) < 1:
-            return
+#         if len(xs) < 1:
+#             return
 
-        line.set_data(xs, ys)
-        dot.set_data([xs[-1]], [ys[-1]])
+#         line.set_data(xs, ys)
+#         dot.set_data([xs[-1]], [ys[-1]])
 
-        ax.set_xlim(xs[0], max(xs[-1], xs[0] + 10))
+#         ax.set_xlim(xs[0], max(xs[-1], xs[0] + 10))
 
-        y_min, y_max = min(ys), max(ys)
-        margin = max((y_max - y_min) * 0.18, 8)
-        ax.set_ylim(y_min - margin, y_max + margin)
+#         y_min, y_max = min(ys), max(ys)
+#         margin = max((y_max - y_min) * 0.18, 8)
+#         ax.set_ylim(y_min - margin, y_max + margin)
 
-        for fc in fills:
-            try:
-                fc.remove()
-            except Exception:
-                pass
-        fills.clear()
-        fills.append(ax.fill_between(xs, ys, y_min - margin, alpha=0.10, color="#00e5ff", zorder=2))
+#         for fc in fills:
+#             try:
+#                 fc.remove()
+#             except Exception:
+#                 pass
+#         fills.clear()
+#         fills.append(ax.fill_between(xs, ys, y_min - margin, alpha=0.10, color="#00e5ff", zorder=2))
 
-        existing = len(vlines)
-        for idx, msg in alerts[existing:]:
-            if idx < len(xs):
-                vlines.append(ax.axvline(x=xs[idx], color="#ff4444", linewidth=1.2, linestyle="--", alpha=0.8, zorder=5))
-                ax.text(xs[idx], y_max + margin * 0.5, "⚠", color="#ff4444", fontsize=8, ha="center", fontfamily="monospace")
+#         existing = len(vlines)
+#         for idx, msg in alerts[existing:]:
+#             if idx < len(xs):
+#                 vlines.append(ax.axvline(x=xs[idx], color="#ff4444", linewidth=1.2, linestyle="--", alpha=0.8, zorder=5))
+#                 ax.text(xs[idx], y_max + margin * 0.5, "⚠", color="#ff4444", fontsize=8, ha="center", fontfamily="monospace")
 
-        status.set_text(f"● LIVE   pts={len(xs)}   last STD={ys[-1]}")
-        status.set_color("#00e5ff")
-        fig.canvas.draw_idle()
+#         status.set_text(f"● LIVE   pts={len(xs)}   last STD={ys[-1]}")
+#         status.set_color("#00e5ff")
+#         fig.canvas.draw_idle()
 
-    ani = animation.FuncAnimation(fig, animate, interval=500, cache_frame_data=False)  # noqa: F841
+#     ani = animation.FuncAnimation(fig, animate, interval=500, cache_frame_data=False)  # noqa: F841
 
-    plt.tight_layout()
-    plt.show()
+#     plt.tight_layout()
+#     plt.show()
 
 
 # copy of build_graph such that i can mess with it
 # ── Live graph (main thread) ──────────────────────────────────────────────────
 def build_graph2():
-    fig, ax = plt.subplots(nrows=3,ncols=1, figsize=(13, 5))
+    fig, ax = plt.subplots(nrows=3,ncols=1, figsize=(13, 10))
     fig.patch.set_facecolor("#0d0d0d")
-    ax.set_facecolor("#111111") # may need to triple this
+    ax[0].set_facecolor("#111111") # may need to triple this
+    ax[1].set_facecolor("#111111")
+    ax[2].set_facecolor("#111111")
 
     fig.suptitle(
         "Methanol Sensor  —  STD Live Monitor",
         fontsize=13, fontweight="bold",
         color="#e0e0e0", fontfamily="monospace"
     )
+
+    ax[0].set_title("Capacitive Sensor vs. Time",
+                    color="#e0e0e0", fontfamily="monospace")
+    ax[1].set_title("Conductive Sensor vs. Time",
+                    color="#e0e0e0", fontfamily="monospace")
+    ax[2].set_title("Mass(g) vs. Time",
+                    color="#e0e0e0", fontfamily="monospace")
+    
     # x-labels
-    ax.set_xlabel("Time (s)", color="#888888", fontfamily="monospace")
+    ax[0].set_xlabel("Time (s)", color="#888888", fontfamily="monospace")
+    ax[1].set_xlabel("Time (s)", color="#888888", fontfamily="monospace")
+    ax[2].set_xlabel("Time (s)", color="#888888", fontfamily="monospace")
     # y-labels
-    ax[0,0].set_ylabel("STD Value", color="#888888", fontfamily="monospace")
-    ax[1,0].set_ylabel("STD Value", color="#888888", fontfamily="monospace")
-    ax[2,0].set_ylabel("STD Value", color="#888888", fontfamily="monospace")
+    ax[0].set_ylabel("STD Value", color="#888888", fontfamily="monospace")
+    ax[1].set_ylabel("STD Value", color="#888888", fontfamily="monospace")
+    ax[2].set_ylabel("Mass(g)", color="#888888", fontfamily="monospace")
 
     # can probably be left alone but may need to triple it 
-    ax.tick_params(colors="#666666")
-    for spine in ax.spines.values():
+    ax[0].tick_params(colors="#666666")
+    ax[1].tick_params(colors="#666666")
+    ax[2].tick_params(colors="#666666")
+
+    for spine in ax[0].spines.values():
         spine.set_edgecolor("#2a2a2a")
-    ax.grid(True, color="#1c1c1c", linewidth=0.8, linestyle="--")
+    for spine in ax[1].spines.values():
+        spine.set_edgecolor("#2a2a2a")
+    for spine in ax[2].spines.values():
+        spine.set_edgecolor("#2a2a2a")
+
+    ax[0].grid(True, color="#1c1c1c", linewidth=0.8, linestyle="--")
+    ax[1].grid(True, color="#1c1c1c", linewidth=0.8, linestyle="--")
+    ax[2].grid(True, color="#1c1c1c", linewidth=0.8, linestyle="--")
 
     # individual vars for each subplot
-    line1,  = ax[0,0].plot([], [], color="#00e5ff", linewidth=1.8, solid_capstyle="round", zorder=3)
-    line2,  = ax[1,0].plot([], [], color="#00e5ff", linewidth=1.8, solid_capstyle="round", zorder=3)
-    line3,  = ax[2,0].plot([], [], color="#00e5ff", linewidth=1.8, solid_capstyle="round", zorder=3)
+    line1,  = ax[0].plot([], [], color="#00e5ff", linewidth=1.8, solid_capstyle="round", zorder=3)
+    line2,  = ax[1].plot([], [], color="#00e5ff", linewidth=1.8, solid_capstyle="round", zorder=3)
+    line3,  = ax[2].plot([], [], color="#00e5ff", linewidth=1.8, solid_capstyle="round", zorder=3)
     
-    dot1,   = ax[0,0].plot([], [], "o", color="#ffffff", markersize=5, zorder=4)
-    dot2,   = ax[1,0].plot([], [], "o", color="#ffffff", markersize=5, zorder=4)
-    dot3,   = ax[2,0].plot([], [], "o", color="#ffffff", markersize=5, zorder=4)
+    dot1,   = ax[0].plot([], [], "o", color="#ffffff", markersize=5, zorder=4)
+    dot2,   = ax[1].plot([], [], "o", color="#ffffff", markersize=5, zorder=4)
+    dot3,   = ax[2].plot([], [], "o", color="#ffffff", markersize=5, zorder=4)
 
     # tripled it so that each subgraph gets one 
     fills1  = []
@@ -210,9 +232,19 @@ def build_graph2():
     vlines3 = []
     
     # may need to make one for each subplot
-    status = ax.text(
+    status1 = ax[0].text(
         0.01, 0.97, "● WAITING FOR DATA",
-        transform=ax.transAxes, color="#444444",
+        transform=ax[0].transAxes, color="#444444",
+        fontsize=8, fontfamily="monospace", va="top"
+    )
+    status2 = ax[1].text(
+        0.01, 0.97, "● WAITING FOR DATA",
+        transform=ax[1].transAxes, color="#444444",
+        fontsize=8, fontfamily="monospace", va="top"
+    )
+    status3 = ax[2].text(
+        0.01, 0.97, "● WAITING FOR DATA",
+        transform=ax[2].transAxes, color="#444444",
         fontsize=8, fontfamily="monospace", va="top"
     )
 
@@ -237,9 +269,9 @@ def build_graph2():
         dot3.set_data([xs[-1]], [ys3[-1]])
 
         # set xlim
-        ax[0,0].set_xlim(xs[0], max(xs[-1], xs[0] + 10))
-        ax[1,0].set_xlim(xs[0], max(xs[-1], xs[0] + 10))
-        ax[2,0].set_xlim(xs[0], max(xs[-1], xs[0] + 10))
+        ax[0].set_xlim(xs[0], max(xs[-1], xs[0] + 10))
+        ax[1].set_xlim(xs[0], max(xs[-1], xs[0] + 10))
+        ax[2].set_xlim(xs[0], max(xs[-1], xs[0] + 10))
 
         y1_min, y1_max = min(ys1), max(ys1)
         y2_min, y2_max = min(ys2), max(ys2)
@@ -249,9 +281,9 @@ def build_graph2():
         margin2 = max((y2_max - y2_min) * 0.18, 8)
         margin3 = max((y3_max - y3_min) * 0.18, 8)
 
-        ax[0,0].set_ylim(y1_min - margin1, y1_max + margin1)
-        ax[1,0].set_ylim(y2_min - margin2, y2_max + margin2)
-        ax[2,0].set_ylim(y3_min - margin3, y3_max + margin3)
+        ax[0].set_ylim(y1_min - margin1, y1_max + margin1)
+        ax[1].set_ylim(y2_min - margin2, y2_max + margin2)
+        ax[2].set_ylim(y3_min - margin3, y3_max + margin3)
 
         for fc in fills1:
             try:
@@ -275,9 +307,9 @@ def build_graph2():
         fills2.clear()
         fills3.clear()
 
-        fills1.append(ax[0,0].fill_between(xs, ys1, y1_min - margin1, alpha=0.10, color="#00e5ff", zorder=2))
-        fills2.append(ax[1,0].fill_between(xs, ys2, y2_min - margin2, alpha=0.10, color="#00e5ff", zorder=2))
-        fills3.append(ax[2,0].fill_between(xs, ys3, y3_min - margin3, alpha=0.10, color="#00e5ff", zorder=2))
+        fills1.append(ax[0].fill_between(xs, ys1, y1_min - margin1, alpha=0.10, color="#00e5ff", zorder=2))
+        fills2.append(ax[1].fill_between(xs, ys2, y2_min - margin2, alpha=0.10, color="#00e5ff", zorder=2))
+        fills3.append(ax[2].fill_between(xs, ys3, y3_min - margin3, alpha=0.10, color="#00e5ff", zorder=2))
 
 
         existing1 = len(vlines1)
@@ -286,21 +318,27 @@ def build_graph2():
 
         for idx, msg in alerts[existing1:]:
             if idx < len(xs):
-                vlines1.append(ax[0,0].axvline(x=xs[idx], color="#ff4444", linewidth=1.2, linestyle="--", alpha=0.8, zorder=5))
-                ax[0,0].text(xs[idx], y1_max + margin1 * 0.5, "⚠", color="#ff4444", fontsize=8, ha="center", fontfamily="monospace")
+                vlines1.append(ax[0].axvline(x=xs[idx], color="#ff4444", linewidth=1.2, linestyle="--", alpha=0.8, zorder=5))
+                ax[0].text(xs[idx], y1_max + margin1 * 0.5, "⚠", color="#ff4444", fontsize=8, ha="center", fontfamily="monospace")
         
         for idx, msg in alerts[existing2:]:
             if idx < len(xs):
-                vlines2.append(ax[1,0].axvline(x=xs[idx], color="#ff4444", linewidth=1.2, linestyle="--", alpha=0.8, zorder=5))
-                ax[1,0].text(xs[idx], y2_max + margin2 * 0.5, "⚠", color="#ff4444", fontsize=8, ha="center", fontfamily="monospace")
+                vlines2.append(ax[1].axvline(x=xs[idx], color="#ff4444", linewidth=1.2, linestyle="--", alpha=0.8, zorder=5))
+                ax[1].text(xs[idx], y2_max + margin2 * 0.5, "⚠", color="#ff4444", fontsize=8, ha="center", fontfamily="monospace")
         
         for idx, msg in alerts[existing3:]:
             if idx < len(xs):
-                vlines3.append(ax[2,0].axvline(x=xs[idx], color="#ff4444", linewidth=1.2, linestyle="--", alpha=0.8, zorder=5))
-                ax[2,0].text(xs[idx], y3_max + margin3 * 0.5, "⚠", color="#ff4444", fontsize=8, ha="center", fontfamily="monospace")
+                vlines3.append(ax[2].axvline(x=xs[idx], color="#ff4444", linewidth=1.2, linestyle="--", alpha=0.8, zorder=5))
+                ax[2].text(xs[idx], y3_max + margin3 * 0.5, "⚠", color="#ff4444", fontsize=8, ha="center", fontfamily="monospace")
 
-        status.set_text(f"● LIVE   pts={len(xs)}   last STD={ys[-1]}")
-        status.set_color("#00e5ff")
+        status1.set_text(f"● LIVE   pts={len(xs)}   last STD={ys1[-1]}")
+        status1.set_color("#00e5ff")
+
+        status2.set_text(f"● LIVE   pts={len(xs)}   last STD={ys2[-1]}")
+        status2.set_color("#00e5ff")
+
+        status3.set_text(f"● LIVE   pts={len(xs)}   last STD={ys3[-1]}")
+        status3.set_color("#00e5ff")
         fig.canvas.draw_idle()
 
     ani = animation.FuncAnimation(fig, animate, interval=500, cache_frame_data=False)  # noqa: F841

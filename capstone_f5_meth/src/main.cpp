@@ -60,7 +60,7 @@ float movingAverage(float val) {
 }
 
 // processing of the uart stream
-void processLine(const String &line) {
+void processLine(const String &line, int i) {
   if (!isDigit(line[0])) return;
 
   int standardVal = 0;
@@ -112,11 +112,10 @@ void processLine(const String &line) {
     prevZone = currentZone;
 
     // Serial Monitor output
-    // Serial.print(elapsed);
-    Serial.print("s\tSTD=");
-    Serial.print(standardVal);
-    Serial.print("\tDELTA=");
-    Serial.println(deltaVal);
+    Serial.printf("\tSTD%d=%d\tDELTA%d=%d",(i) ? 1:2, standardVal, (i) ? 1:2, deltaVal);
+    //Serial.print(standardVal);
+    //Serial.printf("\tDELTA%d=%d");
+    //Serial.println(deltaVal);
   }
 }
 
@@ -150,39 +149,54 @@ void loop() {
   // need to do some testing to see if this even works like i want it to once i have something on the serial port.
   while (Serial1.available() || Serial2.available()) {
     Serial.print((millis() - startTime) / 1000); // prints the time elapsed since start
+    Serial.print("s");
 
     if (Serial1.available()){
       // block to read the serial input for serial1
       char c = Serial1.read();
       if (c == '\n') {
-        processLine(uartLine);
+        processLine(uartLine,0);
         uartLine = "";
       } else if (c != '\r') {
         uartLine += c;
       }
     }else {
-      Serial.printf("\t\0\t\0");
+      Serial.printf("\tSTD1=%d\tDELTA1=%d",0,0);
     }
 
     if (Serial2.available()){
       // block to read the serial input for serial2
       char c = Serial2.read();
       if (c == '\n') {
-        processLine(uartLine);
+        processLine(uartLine,1);
         uartLine = "";
       } else if (c != '\r') {
         uartLine += c;
       }
     }else {
-      Serial.printf("\t\0\t\0");
+      Serial.printf("\tSTD2=%d\tDELTA2=%d",0,0);
     }
 
     if (scale.is_ready()){  
       // block to read the scale value
       scale_output(); // may have to be moved for better alignment... need to run it with a serial port
     }else {
-      Serial.printf("\t\0\n");
+      Serial.printf("\t%d\n",0);
     }
+  }
+
+  // test output
+  int i, j, k, l, m;
+  i = 100;
+  j = 225;
+  k = 46;
+  l = 97;
+  m = 330;
+  float n = 55.3;
+  while(true){
+    Serial.printf("%ds\tSTD1=%d\tDELTA1=%d\tSTD2=%d\tDELTA2=%d\tMASS=%.1f\t\n",(millis() - startTime) / 1000 ,j++,k++,l++,m++,n);
+    n = n + 0.2;
+    delay(3000);
   }
 }
   
