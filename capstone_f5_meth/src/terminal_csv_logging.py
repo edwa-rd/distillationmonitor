@@ -171,7 +171,7 @@ def build_graph():
 def build_graph2():
     fig, ax = plt.subplots(nrows=3,ncols=1, figsize=(13, 5))
     fig.patch.set_facecolor("#0d0d0d")
-    ax.set_facecolor("#111111")
+    ax.set_facecolor("#111111") # may need to triple this
 
     fig.suptitle(
         "Methanol Sensor  —  STD Live Monitor",
@@ -185,15 +185,31 @@ def build_graph2():
     ax[1,0].set_ylabel("STD Value", color="#888888", fontfamily="monospace")
     ax[2,0].set_ylabel("STD Value", color="#888888", fontfamily="monospace")
 
+    # can probably be left alone but may need to triple it 
     ax.tick_params(colors="#666666")
     for spine in ax.spines.values():
         spine.set_edgecolor("#2a2a2a")
     ax.grid(True, color="#1c1c1c", linewidth=0.8, linestyle="--")
 
-    line,  = ax.plot([], [], color="#00e5ff", linewidth=1.8, solid_capstyle="round", zorder=3)
-    dot,   = ax.plot([], [], "o", color="#ffffff", markersize=5, zorder=4)
-    fills  = []
-    vlines = []
+    # individual vars for each subplot
+    line1,  = ax[0,0].plot([], [], color="#00e5ff", linewidth=1.8, solid_capstyle="round", zorder=3)
+    line2,  = ax[1,0].plot([], [], color="#00e5ff", linewidth=1.8, solid_capstyle="round", zorder=3)
+    line3,  = ax[2,0].plot([], [], color="#00e5ff", linewidth=1.8, solid_capstyle="round", zorder=3)
+    
+    dot1,   = ax[0,0].plot([], [], "o", color="#ffffff", markersize=5, zorder=4)
+    dot2,   = ax[1,0].plot([], [], "o", color="#ffffff", markersize=5, zorder=4)
+    dot3,   = ax[2,0].plot([], [], "o", color="#ffffff", markersize=5, zorder=4)
+
+    # tripled it so that each subgraph gets one 
+    fills1  = []
+    fills2  = []
+    fills3  = []
+
+    vlines1 = []
+    vlines2 = []
+    vlines3 = []
+    
+    # may need to make one for each subplot
     status = ax.text(
         0.01, 0.97, "● WAITING FOR DATA",
         transform=ax.transAxes, color="#444444",
@@ -202,37 +218,86 @@ def build_graph2():
 
     def animate(_):
         with data_lock:
-            xs     = list(times)
-            ys1    = list(std_vals1)
-            ys2    = list(std_vals2)
-            ys3    = list(mass_vals)
-            alerts = list(alert_msgs)
+            xs     = list(times)        # x-axis values for all graphs
+            ys1    = list(std_vals1)    # y-axis values for subplot 1
+            ys2    = list(std_vals2)    # y-axis values for subplot 2
+            ys3    = list(mass_vals)    # y-axis values for subplot 3
+            alerts = list(alert_msgs)   # alerts for changes in methanol
 
         if len(xs) < 1:
             return
 
-        line.set_data(xs, ys)
-        dot.set_data([xs[-1]], [ys[-1]])
+        # line data and dot data
+        line1.set_data(xs, ys1)
+        line2.set_data(xs, ys2)
+        line3.set_data(xs, ys3)
 
-        ax.set_xlim(xs[0], max(xs[-1], xs[0] + 10))
+        dot1.set_data([xs[-1]], [ys1[-1]])
+        dot2.set_data([xs[-1]], [ys2[-1]])
+        dot3.set_data([xs[-1]], [ys3[-1]])
 
-        y_min, y_max = min(ys), max(ys)
-        margin = max((y_max - y_min) * 0.18, 8)
-        ax.set_ylim(y_min - margin, y_max + margin)
+        # set xlim
+        ax[0,0].set_xlim(xs[0], max(xs[-1], xs[0] + 10))
+        ax[1,0].set_xlim(xs[0], max(xs[-1], xs[0] + 10))
+        ax[2,0].set_xlim(xs[0], max(xs[-1], xs[0] + 10))
 
-        for fc in fills:
+        y1_min, y1_max = min(ys1), max(ys1)
+        y2_min, y2_max = min(ys2), max(ys2)
+        y3_min, y3_max = min(ys3), max(ys3)
+
+        margin1 = max((y1_max - y1_min) * 0.18, 8)
+        margin2 = max((y2_max - y2_min) * 0.18, 8)
+        margin3 = max((y3_max - y3_min) * 0.18, 8)
+
+        ax[0,0].set_ylim(y1_min - margin1, y1_max + margin1)
+        ax[1,0].set_ylim(y2_min - margin2, y2_max + margin2)
+        ax[2,0].set_ylim(y3_min - margin3, y3_max + margin3)
+
+        for fc in fills1:
             try:
                 fc.remove()
             except Exception:
                 pass
-        fills.clear()
-        fills.append(ax.fill_between(xs, ys, y_min - margin, alpha=0.10, color="#00e5ff", zorder=2))
+                
+        for fc in fills2:
+            try:
+                fc.remove()
+            except Exception:
+                pass
+                
+        for fc in fills3:
+            try:
+                fc.remove()
+            except Exception:
+                pass
 
-        existing = len(vlines)
-        for idx, msg in alerts[existing:]:
+        fills1.clear()
+        fills2.clear()
+        fills3.clear()
+
+        fills1.append(ax[0,0].fill_between(xs, ys1, y1_min - margin1, alpha=0.10, color="#00e5ff", zorder=2))
+        fills2.append(ax[1,0].fill_between(xs, ys2, y2_min - margin2, alpha=0.10, color="#00e5ff", zorder=2))
+        fills3.append(ax[2,0].fill_between(xs, ys3, y3_min - margin3, alpha=0.10, color="#00e5ff", zorder=2))
+
+
+        existing1 = len(vlines1)
+        existing2 = len(vlines2)
+        existing3 = len(vlines3)
+
+        for idx, msg in alerts[existing1:]:
             if idx < len(xs):
-                vlines.append(ax.axvline(x=xs[idx], color="#ff4444", linewidth=1.2, linestyle="--", alpha=0.8, zorder=5))
-                ax.text(xs[idx], y_max + margin * 0.5, "⚠", color="#ff4444", fontsize=8, ha="center", fontfamily="monospace")
+                vlines1.append(ax[0,0].axvline(x=xs[idx], color="#ff4444", linewidth=1.2, linestyle="--", alpha=0.8, zorder=5))
+                ax[0,0].text(xs[idx], y1_max + margin1 * 0.5, "⚠", color="#ff4444", fontsize=8, ha="center", fontfamily="monospace")
+        
+        for idx, msg in alerts[existing2:]:
+            if idx < len(xs):
+                vlines2.append(ax[1,0].axvline(x=xs[idx], color="#ff4444", linewidth=1.2, linestyle="--", alpha=0.8, zorder=5))
+                ax[1,0].text(xs[idx], y2_max + margin2 * 0.5, "⚠", color="#ff4444", fontsize=8, ha="center", fontfamily="monospace")
+        
+        for idx, msg in alerts[existing3:]:
+            if idx < len(xs):
+                vlines3.append(ax[2,0].axvline(x=xs[idx], color="#ff4444", linewidth=1.2, linestyle="--", alpha=0.8, zorder=5))
+                ax[2,0].text(xs[idx], y3_max + margin3 * 0.5, "⚠", color="#ff4444", fontsize=8, ha="center", fontfamily="monospace")
 
         status.set_text(f"● LIVE   pts={len(xs)}   last STD={ys[-1]}")
         status.set_color("#00e5ff")
@@ -258,7 +323,7 @@ def main():
 
     # CONSIDDER USING THREADS TO GENERATE THE GRAPH AND THEREFORE, CAN USE TWO THREADS FOR TWO DIFFERENT GRAPHS
     # OTHERWISE REASSESS THE build_graph() FUNCTION SO THAT IT HAS MULTIPLE AXIS.
-    build_graph()
+    build_graph2()
 
 
 if __name__ == "__main__":
