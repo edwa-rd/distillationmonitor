@@ -30,7 +30,7 @@ const int16_t PERIOD_CYCLE_MS = 5000; // cycle period in ms, 5s by default
 
 static repeating_timer_t cycle;
 
-
+////////////////////////////////////////////////////////////
 
 #define MTCH_BAUD          38400
 #define FILTER_LEN         10
@@ -162,7 +162,6 @@ void processLine(const String &line, int i) {
     */
 
     // Serial Monitor output
-    //Serial.printf("\tSTD%d=%d\tDELTA%d=%d",(i) ? 1:2, standardVal, (i) ? 1:2, deltaVal);
     if(!i){
       data_serial1 = "";
       data_serial1 = data_serial1 + "\tSTD1=" + standardVal + "\tDELTA1="+ deltaVal; 
@@ -174,14 +173,10 @@ void processLine(const String &line, int i) {
       serial2_checked = true;
       check_serial2 = false;
     }
-    //Serial.print(standardVal);
-    //Serial.printf("\tDELTA%d=%d");
-    //Serial.println(deltaVal);
   }
 }
 
 void scale_output(){
-  //Serial.printf("\tMASS= %.1f\n", scale.get_units(10));
   float temp = scale.get_units(10);
   data_scale = "\tMASS=" + String(temp) + "\n"; 
   scale_checked = true;
@@ -216,20 +211,15 @@ void setup() {
 
   // must be at bottom
   //add_repeating_timer_ms(-1*PERIOD_CYCLE_MS, timer_handler_cycle, NULL, &cycle); // setup global cycle timer
-  
 }
 
 void loop() {
   // need to do some testing to see if this even works like i want it to once i have something on the serial port.
-  
-    //Serial.print((millis() - startTime) / 1000); // prints the time elapsed since start
-    //Serial.print("s");
-    
-    //output = output + ((millis() - startTime) / 1000) + "s";
+
+    /////////////////////////////////// Time stuff /////////////////////////////////
     unsigned long time = ((millis() - startTime) / 1000);
-    
-    //if(check_serial1){
-      //while(!Serial1.available()){}
+
+    /////////////////////////////////// serial1 output stuff /////////////////////////////////
     digitalWrite(WAKE_SERIAL1, HIGH);
     delay(100);
       if (Serial1.available()){
@@ -241,17 +231,10 @@ void loop() {
         } else if (c != '\r') {
           uartLine += c;
         }
-        //scale_output();
       }
     digitalWrite(WAKE_SERIAL1, LOW);
-    //}
-      // }else {
-      //   //Serial.printf("\tSTD1=%d\tDELTA1=%d",0,0);
-      //   output = output + "\tSTD1=0\tDELTA1=0";
-      // }
 
-      //while(!Serial2.available()){}
-    //if(check_serial2){
+    /////////////////////////////////// serial2 output stuff /////////////////////////////////
     digitalWrite(WAKE_SERIAL2, HIGH);
     delay(100);
       if(Serial2.available()){
@@ -265,24 +248,11 @@ void loop() {
         }
       }
     digitalWrite(WAKE_SERIAL2, LOW);
-    //}
-      
-      // }else {
-      //   //Serial.printf("\tSTD2=%d\tDELTA2=%d",0,0);
-      //   output = output + "\tSTD2=0\tDELTA2=0";
-      // }
-
-    //if (scale.is_ready()){  
-      // block to read the scale value
-    //while(!Serial1.available()){}
-    //if(check_scale) {
+    
+    /////////////////////////////////// scale output stuff /////////////////////////////////
     scale_output();
-    //}
 
-    //   Serial.printf("\t%d\n",0);
-    //   output = output + "\t0\n";
-    // }
-
+    ////////////////////////////////// print output ////////////////////////////////////
     if(scale_checked && serial1_checked && serial2_checked){
       output = time + "s" + data_serial1 + data_serial2 + data_scale;
       Serial.print(output);
@@ -296,6 +266,71 @@ void loop() {
 
   }
   
+  //option 1
+  // currently using the wake pins on the mtch9010 to determine when to have the board send data
+
+  //option 2
+  // set the boards back to 2sec delay, trap the pico until it gets a serial reading and then move on 
+  /*
+  
+    check_serial1 = true;
+
+    while(check_serial1){
+      if (Serial1.available()){
+        // block to read the serial input for serial1
+        char c = Serial1.read();
+        if (c == '\n') {
+          processLine(uartLine,0);
+          uartLine = "";
+        } else if (c != '\r') {
+          uartLine += c;
+        }
+        check_serial2 = true;
+        check_serial1 = false;
+        Serial.print("serial1 checked\t")
+      }
+    }
+
+    while(check_serial2){
+      if(Serial2.available()){
+        // block to read the serial input for serial2
+        char c = Serial2.read();
+        if (c == '\n') {
+          processLine(uartLine,1);
+          uartLine = "";
+        } else if (c != '\r') {
+          uartLine += c;
+        }
+        check_scale = true;
+        check_serial2 = false;
+        Serial.print("serial2 checked\t")
+      }
+    }
+
+    while(check_scale){
+      scale_output();
+      check_scale = false;
+      Serial.print("scale checked\n")
+    }
+
+    if(scale_checked && serial1_checked && serial2_checked){
+      unsigned long time = ((millis() - startTime) / 1000);
+      output = time + "s" + data_serial1 + data_serial2 + data_scale;
+      Serial.print(output);
+      scale_checked = false;
+      serial1_checked = false;
+      serial2_checked = false;
+      data_serial1 = "";
+      data_serial2 = "";
+      data_scale = "";
+    }
+
+  */
+
+  //option 3
+  // still yet to come up with one
+
+
   // test output
   /*
   int i, j, k, l, m;
