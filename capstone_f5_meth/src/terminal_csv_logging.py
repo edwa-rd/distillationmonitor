@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 import matplotlib.animation as animation
 
 # ── Config ───────────────────────────────────────────────────────────────────
-PORT      = "COM5"  # Change to your Pico's port
+PORT      = "COM14"  # Change to your Pico's port
 BAUD      = 38400
 DATA_DIR  = str(Path.home() / "Desktop" / "methanol_logs")
 OG_PATH   = f"{DATA_DIR}/monitor_data_"
