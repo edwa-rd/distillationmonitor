@@ -108,16 +108,29 @@ float movingAverage(float val) {
 // processing of the uart stream
 void processLine(const String &line, int i) {
   if (!isDigit(line[0])) return;
-
+  
   int standardVal = 0;
   int deltaVal = 0;
-
+  
   if (sscanf(line.c_str(), "%d %d", &standardVal, &deltaVal) == 2) {
     prevFiltered = filteredDelta;
     filteredDelta = movingAverage((float)deltaVal);
-    //unsigned long elapsed = (millis() - startTime) / 1000;
     
-    /*
+    // Serial Monitor output
+    if(!i){
+      data_serial1 = "";
+      data_serial1 = data_serial1 + "\tSTD1=" + standardVal + "\tDELTA1="+ deltaVal; 
+      serial1_checked = true;
+      check_serial1 = false;
+    }else{
+      data_serial2 = "";
+      data_serial2 = data_serial2 + "\tSTD2=" + standardVal + "\tDELTA2="+ deltaVal;
+      serial2_checked = true;
+      check_serial2 = false;
+    }
+
+    
+    /* code that can reassessed once the data is properly reading
     // Determine current zone
     int currentZone = 0;
     if (standardVal >= METHANOL_THRESHOLD) {
@@ -160,22 +173,10 @@ void processLine(const String &line, int i) {
 
     prevZone = currentZone;
     */
-
-    // Serial Monitor output
-    if(!i){
-      data_serial1 = "";
-      data_serial1 = data_serial1 + "\tSTD1=" + standardVal + "\tDELTA1="+ deltaVal; 
-      serial1_checked = true;
-      check_serial1 = false;
-    }else{
-      data_serial2 = "";
-      data_serial2 = data_serial2 + "\tSTD2=" + standardVal + "\tDELTA2="+ deltaVal;
-      serial2_checked = true;
-      check_serial2 = false;
-    }
   }
 }
 
+// function to process scale output
 void scale_output(){
   float temp = scale.get_units(10);
   data_scale = "\tMASS=" + String(temp) + "\n"; 
@@ -184,7 +185,13 @@ void scale_output(){
 }
 
 void setup() {
+  // usb serial setup
   Serial.begin(38400);
+  // setup for uart serial1 and serial2
+  Serial1.begin(MTCH_BAUD);
+  Serial2.setTX(TX2);
+  Serial2.setRX(RX2);
+  Serial2.begin(MTCH_BAUD); // added 
   delay(3000);
   
   pinMode(WAKE_SERIAL1, OUTPUT);
@@ -197,15 +204,12 @@ void setup() {
   scale.tare(); // resets the scale to 0
   Serial.println("Scale Initialized");
 
+
   // setup for the output serial stream
   startTime = millis();
   Serial.println("========================================");
   Serial.println("MTCH9010 + Pico - Methanol Detection");
   Serial.println("========================================\n");
-  Serial1.begin(MTCH_BAUD);
-  Serial2.setTX(TX2);
-  Serial2.setRX(RX2);
-  Serial2.begin(MTCH_BAUD); // added 
   Serial.println("Time\tSTD1\tDELTA1\tSTD2\tDELTA2\tMASS"); // added additional headings for the new data
   Serial.println("--------------------------------------------");
 
@@ -214,57 +218,56 @@ void setup() {
 }
 
 void loop() {
-  // need to do some testing to see if this even works like i want it to once i have something on the serial port.
 
-    /////////////////////////////////// Time stuff /////////////////////////////////
-    unsigned long time = ((millis() - startTime) / 1000);
+  /////////////////////////////////// Time stuff /////////////////////////////////
+  unsigned long time = ((millis() - startTime) / 1000);
 
-    /////////////////////////////////// serial1 output stuff /////////////////////////////////
-    digitalWrite(WAKE_SERIAL1, HIGH);
-    delay(100);
-      if (Serial1.available()){
-        // block to read the serial input for serial1
-        char c = Serial1.read();
-        if (c == '\n') {
-          processLine(uartLine,0);
-          uartLine = "";
-        } else if (c != '\r') {
-          uartLine += c;
-        }
+  /////////////////////////////////// serial1 output stuff /////////////////////////////////
+  digitalWrite(WAKE_SERIAL1, HIGH);
+  delay(100);
+    if (Serial1.available()){
+      // block to read the serial input for serial1
+      char c = Serial1.read();
+      if (c == '\n') {
+        processLine(uartLine,0);
+        uartLine = "";
+      } else if (c != '\r') {
+        uartLine += c;
       }
-    digitalWrite(WAKE_SERIAL1, LOW);
-
-    /////////////////////////////////// serial2 output stuff /////////////////////////////////
-    digitalWrite(WAKE_SERIAL2, HIGH);
-    delay(100);
-      if(Serial2.available()){
-        // block to read the serial input for serial2
-        char c = Serial2.read();
-        if (c == '\n') {
-          processLine(uartLine,1);
-          uartLine = "";
-        } else if (c != '\r') {
-          uartLine += c;
-        }
-      }
-    digitalWrite(WAKE_SERIAL2, LOW);
-    
-    /////////////////////////////////// scale output stuff /////////////////////////////////
-    scale_output();
-
-    ////////////////////////////////// print output ////////////////////////////////////
-    if(scale_checked && serial1_checked && serial2_checked){
-      output = time + "s" + data_serial1 + data_serial2 + data_scale;
-      Serial.print(output);
-      scale_checked = false;
-      serial1_checked = false;
-      serial2_checked = false;
-      data_serial1 = "";
-      data_serial2 = "";
-      data_scale = "";
     }
+  digitalWrite(WAKE_SERIAL1, LOW);
 
+  /////////////////////////////////// serial2 output stuff /////////////////////////////////
+  digitalWrite(WAKE_SERIAL2, HIGH);
+  delay(100);
+    if(Serial2.available()){
+      // block to read the serial input for serial2
+      char c = Serial2.read();
+      if (c == '\n') {
+        processLine(uartLine,1);
+        uartLine = "";
+      } else if (c != '\r') {
+        uartLine += c;
+      }
+    }
+  digitalWrite(WAKE_SERIAL2, LOW);
+  
+  /////////////////////////////////// scale output stuff /////////////////////////////////
+  scale_output();
+
+  ////////////////////////////////// print output ////////////////////////////////////
+  if(scale_checked && serial1_checked && serial2_checked){
+    output = time + "s" + data_serial1 + data_serial2 + data_scale;
+    Serial.print(output);
+    scale_checked = false;
+    serial1_checked = false;
+    serial2_checked = false;
+    data_serial1 = "";
+    data_serial2 = "";
+    data_scale = "";
   }
+
+}
   
   //option 1
   // currently using the wake pins on the mtch9010 to determine when to have the board send data
@@ -272,58 +275,58 @@ void loop() {
   //option 2
   // set the boards back to 2sec delay, trap the pico until it gets a serial reading and then move on 
   /*
-  
-    check_serial1 = true;
 
-    while(check_serial1){
-      if (Serial1.available()){
-        // block to read the serial input for serial1
-        char c = Serial1.read();
-        if (c == '\n') {
-          processLine(uartLine,0);
-          uartLine = "";
-        } else if (c != '\r') {
-          uartLine += c;
-        }
-        check_serial2 = true;
-        check_serial1 = false;
-        Serial.print("serial1 checked\t")
+  check_serial1 = true;
+
+  while(check_serial1){
+    if (Serial1.available()){
+      // block to read the serial input for serial1
+      char c = Serial1.read();
+      if (c == '\n') {
+        processLine(uartLine,0);
+        uartLine = "";
+      } else if (c != '\r') {
+        uartLine += c;
       }
+      check_serial2 = true;
+      check_serial1 = false;
+      Serial.print("serial1 checked\t")
     }
+  }
 
-    while(check_serial2){
-      if(Serial2.available()){
-        // block to read the serial input for serial2
-        char c = Serial2.read();
-        if (c == '\n') {
-          processLine(uartLine,1);
-          uartLine = "";
-        } else if (c != '\r') {
-          uartLine += c;
-        }
-        check_scale = true;
-        check_serial2 = false;
-        Serial.print("serial2 checked\t")
+  while(check_serial2){
+    if(Serial2.available()){
+      // block to read the serial input for serial2
+      char c = Serial2.read();
+      if (c == '\n') {
+        processLine(uartLine,1);
+        uartLine = "";
+      } else if (c != '\r') {
+        uartLine += c;
       }
+      check_scale = true;
+      check_serial2 = false;
+      Serial.print("serial2 checked\t")
     }
+  }
 
-    while(check_scale){
-      scale_output();
-      check_scale = false;
-      Serial.print("scale checked\n")
-    }
+  while(check_scale){
+    scale_output();
+    check_scale = false;
+    Serial.print("scale checked\n")
+  }
 
-    if(scale_checked && serial1_checked && serial2_checked){
-      unsigned long time = ((millis() - startTime) / 1000);
-      output = time + "s" + data_serial1 + data_serial2 + data_scale;
-      Serial.print(output);
-      scale_checked = false;
-      serial1_checked = false;
-      serial2_checked = false;
-      data_serial1 = "";
-      data_serial2 = "";
-      data_scale = "";
-    }
+  if(scale_checked && serial1_checked && serial2_checked){
+    unsigned long time = ((millis() - startTime) / 1000);
+    output = time + "s" + data_serial1 + data_serial2 + data_scale;
+    Serial.print(output);
+    scale_checked = false;
+    serial1_checked = false;
+    serial2_checked = false;
+    data_serial1 = "";
+    data_serial2 = "";
+    data_scale = "";
+  }
 
   */
 
