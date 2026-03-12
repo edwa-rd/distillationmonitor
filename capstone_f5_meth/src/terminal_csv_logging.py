@@ -105,7 +105,7 @@ def build_graph2():
     ax[2].set_facecolor("#111111")
 
     fig.suptitle(
-        "Methanol Sensor  —  STD Live Monitor",
+        "Methanol Sensor - STD Live Monitor",
         fontsize=13, fontweight="bold",
         color="#e0e0e0", fontfamily="monospace"
     )
