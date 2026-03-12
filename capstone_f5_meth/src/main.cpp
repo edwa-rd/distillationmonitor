@@ -47,11 +47,8 @@ const int LOADCELL_SCK_PIN = 3;
 const int WAKE_SERIAL1 = 6;
 const int WAKE_SERIAL2 = 7;
 
-
+// scale definition
 HX711 scale;
-
-// string for output
-String output = "";
 
 // stuff for the uart reader to work
 const int TX2 = 4;
@@ -61,15 +58,16 @@ bool check_scale;
 bool check_serial1;
 bool check_serial2;
 
-String data_serial1 = "";
-String data_serial2 = "";
-String data_scale = "";
+int data_serial1[2];
+int data_serial2[2];
+
+float data_scale;
 
 bool scale_checked;
 bool serial1_checked;
 bool serial2_checked;
 
-String uartLine = "";
+//String uartLine = "";
 float filterBuffer[FILTER_LEN];
 int filterIndex = 0;
 bool filterFilled = false;
@@ -88,7 +86,6 @@ bool timer_handler_cycle(__unused struct repeating_timer *t) {
 
   return true; // return true for timer to repeat
 }
-
 
 // implementation of a moving average filter
 float movingAverage(float val) {
@@ -118,13 +115,13 @@ void processLine(const String &line, int i) {
     
     // Serial Monitor output
     if(!i){
-      data_serial1 = "";
-      data_serial1 = data_serial1 + "\tSTD1=" + standardVal + "\tDELTA1="+ deltaVal; 
+      data_serial1[0] = standardVal;
+      data_serial1[1] = deltaVal; 
       serial1_checked = true;
       check_serial1 = false;
     }else{
-      data_serial2 = "";
-      data_serial2 = data_serial2 + "\tSTD2=" + standardVal + "\tDELTA2="+ deltaVal;
+      data_serial2[0] = standardVal;
+      data_serial2[1] = deltaVal;
       serial2_checked = true;
       check_serial2 = false;
     }
@@ -176,10 +173,29 @@ void processLine(const String &line, int i) {
   }
 }
 
+void processLine2(const String &line, int i) {
+  if(!isDigit(line[0])) return;
+  int standardValue = 0;
+  int deltaValue = 0;
+
+  if(sscanf(line.c_str(), "%d %d", &standardValue, &deltaValue) == 2){
+    if(!i){
+      data_serial1[0] = standardValue;
+      data_serial1[1] = deltaValue; 
+      serial1_checked = true;
+      check_serial1 = false;
+    }else{
+      data_serial2[0] = standardValue;
+      data_serial2[1] = deltaValue;
+      serial2_checked = true;
+      check_serial2 = false;
+    }
+  }
+}
+
 // function to process scale output
 void scale_output(){
-  float temp = scale.get_units(10);
-  data_scale = "\tMASS=" + String(temp) + "\n"; 
+  data_scale = scale.get_units(10);
   scale_checked = true;
   check_scale = false;
 }
@@ -217,69 +233,15 @@ void setup() {
   //add_repeating_timer_ms(-1*PERIOD_CYCLE_MS, timer_handler_cycle, NULL, &cycle); // setup global cycle timer
 }
 
-void loop() {
-
-  /////////////////////////////////// Time stuff /////////////////////////////////
-  unsigned long time = ((millis() - startTime) / 1000);
-
-  /////////////////////////////////// serial1 output stuff /////////////////////////////////
-  digitalWrite(WAKE_SERIAL1, HIGH);
-  delay(100);
-    if (Serial1.available()){
-      // block to read the serial input for serial1
-      char c = Serial1.read();
-      if (c == '\n') {
-        processLine(uartLine,0);
-        uartLine = "";
-      } else if (c != '\r') {
-        uartLine += c;
-      }
-    }
-  digitalWrite(WAKE_SERIAL1, LOW);
-
-  /////////////////////////////////// serial2 output stuff /////////////////////////////////
-  digitalWrite(WAKE_SERIAL2, HIGH);
-  delay(100);
-    if(Serial2.available()){
-      // block to read the serial input for serial2
-      char c = Serial2.read();
-      if (c == '\n') {
-        processLine(uartLine,1);
-        uartLine = "";
-      } else if (c != '\r') {
-        uartLine += c;
-      }
-    }
-  digitalWrite(WAKE_SERIAL2, LOW);
-  
-  /////////////////////////////////// scale output stuff /////////////////////////////////
-  scale_output();
-
-  ////////////////////////////////// print output ////////////////////////////////////
-  if(scale_checked && serial1_checked && serial2_checked){
-    output = time + "s" + data_serial1 + data_serial2 + data_scale;
-    Serial.print(output);
-    scale_checked = false;
-    serial1_checked = false;
-    serial2_checked = false;
-    data_serial1 = "";
-    data_serial2 = "";
-    data_scale = "";
-  }
-
-}
-  
-  //option 1
-  // currently using the wake pins on the mtch9010 to determine when to have the board send data
-
-  //option 2
-  // set the boards back to 2sec delay, trap the pico until it gets a serial reading and then move on 
-  /*
-
+void loop(){
+  // enters the first while loop
   check_serial1 = true;
-
+  
+  ///////////////////////////////// serial1 stuff /////////////////////////////////
   while(check_serial1){
+    //Serial.print("in serial1\t");
     if (Serial1.available()){
+      String uartLine = ""; //added, we'll see
       // block to read the serial input for serial1
       char c = Serial1.read();
       if (c == '\n') {
@@ -290,12 +252,15 @@ void loop() {
       }
       check_serial2 = true;
       check_serial1 = false;
-      Serial.print("serial1 checked\t")
+      Serial.print("serial1 checked\t");
     }
   }
 
+  ///////////////////////////////// serial2 stuff /////////////////////////////////
   while(check_serial2){
+    //Serial.print("in serial2\t");
     if(Serial2.available()){
+      String uartLine = ""; //added, we'll see
       // block to read the serial input for serial2
       char c = Serial2.read();
       if (c == '\n') {
@@ -306,33 +271,78 @@ void loop() {
       }
       check_scale = true;
       check_serial2 = false;
-      Serial.print("serial2 checked\t")
+      Serial.print("serial2 checked\t");
     }
   }
 
+  ///////////////////////////////// scale stuff /////////////////////////////////
   while(check_scale){
+    //Serial.print("in scale\t");
     scale_output();
     check_scale = false;
-    Serial.print("scale checked\n")
+    Serial.print("scale checked\n");
   }
+  
+  ///////////////////////////////// output stuff /////////////////////////////////
+  Serial.println("we're printing shi");
+  unsigned long time = ((millis() - startTime) / 1000);
+  
+  Serial.printf("%ds\tSTD1=%d\tDELTA1=%d\tSTD2=%d\tDELTA2=%d\tMASS=%.2f\n",time,data_serial1[0],data_serial1[1],data_serial2[0],data_serial2[1],data_scale);
+  scale_checked = false;
+  serial1_checked = false;
+  serial2_checked = false;
+}
 
-  if(scale_checked && serial1_checked && serial2_checked){
-    unsigned long time = ((millis() - startTime) / 1000);
-    output = time + "s" + data_serial1 + data_serial2 + data_scale;
-    Serial.print(output);
-    scale_checked = false;
-    serial1_checked = false;
-    serial2_checked = false;
-    data_serial1 = "";
-    data_serial2 = "";
-    data_scale = "";
-  }
+// void loop() {
 
-  */
+//   /////////////////////////////////// Time stuff /////////////////////////////////
+//   unsigned long time = ((millis() - startTime) / 1000);
 
-  //option 3
-  // still yet to come up with one
+//   /////////////////////////////////// serial1 output stuff /////////////////////////////////
+//   digitalWrite(WAKE_SERIAL1, HIGH);
+//   delay(1000);
+//     if (Serial1.available()){
+//       // block to read the serial input for serial1
+//       char c = Serial1.read();
+//       if (c == '\n') {
+//         processLine(uartLine,0);
+//         uartLine = "";
+//       } else if (c != '\r') {
+//         uartLine += c;
+//       }
+//     }
+//   digitalWrite(WAKE_SERIAL1, LOW);
 
+//   /////////////////////////////////// serial2 output stuff /////////////////////////////////
+//   digitalWrite(WAKE_SERIAL2, HIGH);
+//   delay(1000);
+//     if(Serial2.available()){
+//       // block to read the serial input for serial2
+//       char c = Serial2.read();
+//       if (c == '\n') {
+//         processLine(uartLine,1);
+//         uartLine = "";
+//       } else if (c != '\r') {
+//         uartLine += c;
+//       }
+//     }
+//   digitalWrite(WAKE_SERIAL2, LOW);
+  
+//   /////////////////////////////////// scale output stuff /////////////////////////////////
+//   scale_output();
+
+//   ////////////////////////////////// print output ////////////////////////////////////
+//   if(scale_checked && serial1_checked && serial2_checked){
+//     output = time + "s" + data_serial1 + data_serial2 + data_scale;
+//     Serial.print(output);
+//     scale_checked = false;
+//     serial1_checked = false;
+//     serial2_checked = false;
+//     data_serial1 = "";
+//     data_serial2 = "";
+//     data_scale = "";
+//   }
+// }
 
   // test output
   /*
