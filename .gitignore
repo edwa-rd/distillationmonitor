@@ -41,3 +41,5 @@ fp-info-cache
 
 *.code-workspace
 
+capstone_f5_meth_python/capstone_f5_meth/*
+capstone_f5_meth_python/capstone_f5_meth/data/*
