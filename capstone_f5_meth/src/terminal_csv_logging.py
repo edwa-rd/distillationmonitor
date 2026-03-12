@@ -9,7 +9,7 @@ from collections import deque
 import matplotlib.pyplot as plt
 import matplotlib.animation as animation
 
-# ── Config ───────────────────────────────────────────────────────────────────
+# Config
 PORT      = "COM14"  # Change to your Pico's port
 BAUD      = 38400
 DATA_DIR  = str(Path.home() / "Desktop" / "methanol_logs")
@@ -25,7 +25,7 @@ alert_msgs = []  # list of (x_index, message) tuples
 data_lock  = threading.Lock()
 
 
-# ── Auto-select output file ───────────────────────────────────────────────────
+# Auto-select output file
 def get_output_path():
     Path(DATA_DIR).mkdir(parents=True, exist_ok=True)
     for i in range(MAX_FILES):
@@ -37,14 +37,14 @@ def get_output_path():
     sys.exit(1)
 
 
-# ── Cleanup ───────────────────────────────────────────────────────────────────
+# Cleanup
 def cleanup(f):
     if f and not f.closed:
         f.close()
         print("\nFile closed cleanly.")
 
 
-# ── Serial reader (background thread) ────────────────────────────────────────
+# Serial reader (background thread)
 def serial_reader(writer, f):
     alert_line = ""
     try:
@@ -95,79 +95,8 @@ def serial_reader(writer, f):
     except serial.SerialException as e:
         print(f"Serial error: {e}")
 
-
-# ── Live graph (main thread) ──────────────────────────────────────────────────
-# def build_graph():
-#     fig, ax = plt.subplots(figsize=(13, 5))
-#     fig.patch.set_facecolor("#0d0d0d")
-#     ax.set_facecolor("#111111")
-
-#     fig.suptitle(
-#         "Methanol Sensor  —  STD Live Monitor",
-#         fontsize=13, fontweight="bold",
-#         color="#e0e0e0", fontfamily="monospace"
-#     )
-#     ax.set_xlabel("Time (s)", color="#888888", fontfamily="monospace")
-#     ax.set_ylabel("STD Value", color="#888888", fontfamily="monospace")
-#     ax.tick_params(colors="#666666")
-#     for spine in ax.spines.values():
-#         spine.set_edgecolor("#2a2a2a")
-#     ax.grid(True, color="#1c1c1c", linewidth=0.8, linestyle="--")
-
-#     line,  = ax.plot([], [], color="#00e5ff", linewidth=1.8, solid_capstyle="round", zorder=3)
-#     dot,   = ax.plot([], [], "o", color="#ffffff", markersize=5, zorder=4)
-#     fills  = []
-#     vlines = []
-#     status = ax.text(
-#         0.01, 0.97, "● WAITING FOR DATA",
-#         transform=ax.transAxes, color="#444444",
-#         fontsize=8, fontfamily="monospace", va="top"
-#     )
-
-#     def animate(_):
-#         with data_lock:
-#             xs     = list(times)
-#             ys     = list(std_vals1)
-#             alerts = list(alert_msgs)
-
-#         if len(xs) < 1:
-#             return
-
-#         line.set_data(xs, ys)
-#         dot.set_data([xs[-1]], [ys[-1]])
-
-#         ax.set_xlim(xs[0], max(xs[-1], xs[0] + 10))
-
-#         y_min, y_max = min(ys), max(ys)
-#         margin = max((y_max - y_min) * 0.18, 8)
-#         ax.set_ylim(y_min - margin, y_max + margin)
-
-#         for fc in fills:
-#             try:
-#                 fc.remove()
-#             except Exception:
-#                 pass
-#         fills.clear()
-#         fills.append(ax.fill_between(xs, ys, y_min - margin, alpha=0.10, color="#00e5ff", zorder=2))
-
-#         existing = len(vlines)
-#         for idx, msg in alerts[existing:]:
-#             if idx < len(xs):
-#                 vlines.append(ax.axvline(x=xs[idx], color="#ff4444", linewidth=1.2, linestyle="--", alpha=0.8, zorder=5))
-#                 ax.text(xs[idx], y_max + margin * 0.5, "⚠", color="#ff4444", fontsize=8, ha="center", fontfamily="monospace")
-
-#         status.set_text(f"● LIVE   pts={len(xs)}   last STD={ys[-1]}")
-#         status.set_color("#00e5ff")
-#         fig.canvas.draw_idle()
-
-#     ani = animation.FuncAnimation(fig, animate, interval=500, cache_frame_data=False)  # noqa: F841
-
-#     plt.tight_layout()
-#     plt.show()
-
-
 # copy of build_graph such that i can mess with it
-# ── Live graph (main thread) ──────────────────────────────────────────────────
+# Live graph (main thread)
 def build_graph2():
     fig, ax = plt.subplots(nrows=3,ncols=1, figsize=(13, 10))
     fig.patch.set_facecolor("#0d0d0d")
@@ -233,17 +162,17 @@ def build_graph2():
     
     # may need to make one for each subplot
     status1 = ax[0].text(
-        0.01, 0.97, "● WAITING FOR DATA",
+        0.01, 0.97, "WAITING FOR DATA",
         transform=ax[0].transAxes, color="#444444",
         fontsize=8, fontfamily="monospace", va="top"
     )
     status2 = ax[1].text(
-        0.01, 0.97, "● WAITING FOR DATA",
+        0.01, 0.97, "WAITING FOR DATA",
         transform=ax[1].transAxes, color="#444444",
         fontsize=8, fontfamily="monospace", va="top"
     )
     status3 = ax[2].text(
-        0.01, 0.97, "● WAITING FOR DATA",
+        0.01, 0.97, "WAITING FOR DATA",
         transform=ax[2].transAxes, color="#444444",
         fontsize=8, fontfamily="monospace", va="top"
     )
@@ -319,25 +248,25 @@ def build_graph2():
         for idx, msg in alerts[existing1:]:
             if idx < len(xs):
                 vlines1.append(ax[0].axvline(x=xs[idx], color="#ff4444", linewidth=1.2, linestyle="--", alpha=0.8, zorder=5))
-                ax[0].text(xs[idx], y1_max + margin1 * 0.5, "⚠", color="#ff4444", fontsize=8, ha="center", fontfamily="monospace")
+                ax[0].text(xs[idx], y1_max + margin1 * 0.5, "...", color="#ff4444", fontsize=8, ha="center", fontfamily="monospace")
         
         for idx, msg in alerts[existing2:]:
             if idx < len(xs):
                 vlines2.append(ax[1].axvline(x=xs[idx], color="#ff4444", linewidth=1.2, linestyle="--", alpha=0.8, zorder=5))
-                ax[1].text(xs[idx], y2_max + margin2 * 0.5, "⚠", color="#ff4444", fontsize=8, ha="center", fontfamily="monospace")
+                ax[1].text(xs[idx], y2_max + margin2 * 0.5, "...", color="#ff4444", fontsize=8, ha="center", fontfamily="monospace")
         
         for idx, msg in alerts[existing3:]:
             if idx < len(xs):
                 vlines3.append(ax[2].axvline(x=xs[idx], color="#ff4444", linewidth=1.2, linestyle="--", alpha=0.8, zorder=5))
-                ax[2].text(xs[idx], y3_max + margin3 * 0.5, "⚠", color="#ff4444", fontsize=8, ha="center", fontfamily="monospace")
+                ax[2].text(xs[idx], y3_max + margin3 * 0.5, "...", color="#ff4444", fontsize=8, ha="center", fontfamily="monospace")
 
-        status1.set_text(f"● LIVE   pts={len(xs)}   last STD={ys1[-1]}")
+        status1.set_text(f"LIVE   pts={len(xs)}   last STD={ys1[-1]}")
         status1.set_color("#00e5ff")
 
-        status2.set_text(f"● LIVE   pts={len(xs)}   last STD={ys2[-1]}")
+        status2.set_text(f"LIVE   pts={len(xs)}   last STD={ys2[-1]}")
         status2.set_color("#00e5ff")
 
-        status3.set_text(f"● LIVE   pts={len(xs)}   last STD={ys3[-1]}")
+        status3.set_text(f"LIVE   pts={len(xs)}   last STD={ys3[-1]}")
         status3.set_color("#00e5ff")
         fig.canvas.draw_idle()
 
@@ -346,7 +275,7 @@ def build_graph2():
     plt.tight_layout()
     plt.show()
 
-# ── Main ──────────────────────────────────────────────────────────────────────
+# Main 
 def main():
     my_path = get_output_path()
 
