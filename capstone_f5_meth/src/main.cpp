@@ -67,7 +67,8 @@ bool scale_checked;
 bool serial1_checked;
 bool serial2_checked;
 
-//String uartLine = "";
+String uartLine = "";
+String uartLine2 = "";
 float filterBuffer[FILTER_LEN];
 int filterIndex = 0;
 bool filterFilled = false;
@@ -241,7 +242,7 @@ void loop(){
   while(check_serial1){
     //Serial.print("in serial1\t");
     if (Serial1.available()){
-      String uartLine = ""; //added, we'll see
+      //String uartLine = ""; //added, we'll see
       // block to read the serial input for serial1
       char c = Serial1.read();
       if (c == '\n') {
@@ -260,14 +261,14 @@ void loop(){
   while(check_serial2){
     //Serial.print("in serial2\t");
     if(Serial2.available()){
-      String uartLine = ""; //added, we'll see
+      //String uartLine = ""; //added, we'll see
       // block to read the serial input for serial2
       char c = Serial2.read();
       if (c == '\n') {
-        processLine(uartLine,1);
-        uartLine = "";
+        processLine(uartLine2,1);
+        uartLine2 = "";
       } else if (c != '\r') {
-        uartLine += c;
+        uartLine2 += c;
       }
       check_scale = true;
       check_serial2 = false;
