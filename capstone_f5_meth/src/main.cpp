@@ -248,12 +248,13 @@ void loop(){
       if (c == '\n') {
         processLine(uartLine,0);
         uartLine = "";
+        check_serial2 = true;
+        check_serial1 = false;
+        Serial.print("serial1 checked\t");
       } else if (c != '\r') {
         uartLine += c;
       }
-      check_serial2 = true;
-      check_serial1 = false;
-      Serial.print("serial1 checked\t");
+      
     }
   }
 
@@ -267,22 +268,22 @@ void loop(){
       if (c == '\n') {
         processLine(uartLine2,1);
         uartLine2 = "";
+        check_scale = true;
+        check_serial2 = false;
+        Serial.print("serial2 checked\t");
       } else if (c != '\r') {
         uartLine2 += c;
       }
-      check_scale = true;
-      check_serial2 = false;
-      Serial.print("serial2 checked\t");
     }
   }
 
   ///////////////////////////////// scale stuff /////////////////////////////////
-  while(check_scale){
+  //while(check_scale){
     //Serial.print("in scale\t");
     scale_output();
     check_scale = false;
     Serial.print("scale checked\n");
-  }
+  //}
   
   ///////////////////////////////// output stuff /////////////////////////////////
   Serial.println("we're printing shi");
@@ -292,6 +293,8 @@ void loop(){
   scale_checked = false;
   serial1_checked = false;
   serial2_checked = false;
+
+  //delay(2000);
 }
 
 // void loop() {
