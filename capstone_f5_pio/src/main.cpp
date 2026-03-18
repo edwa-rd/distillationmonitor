@@ -1,7 +1,7 @@
 /*
  *  edwa-rd on github+codeberg
  *  https://edwork.blog/
- * 
+ *
  *  ubc okanagan
  *  engr 499
  *  group f5
@@ -9,14 +9,14 @@
 
 /*
  * PHYSICAL PIN LAYOUT
- * 
+ *
  * one wire bus = gpio 11 (pin 15)
  *  - temperature sensors (ds18b20)
- * 
+ *
  * flow sensor pulse pin = gpio 20 (pin 26)
  *  - flow sensor outputs pulses on this pin, which are counted to determine flow rate
- *  
- * 
+ *
+ *
  * valve open pin  = gpio 18 (pin 24)
  * valve close pin = gpio 17 (pin 22)
  *  - valve moves according to the following truth table:
@@ -28,8 +28,8 @@
  *      |   1   |   0   |     open     |
  *      |   1   |   1   |     open     |
  *      --------------------------------
- * 
- * 
+ *
+ *
  */
 
 // must be placed before #include "TimerInterrupt_Generic.h"
@@ -49,24 +49,25 @@
 
 ////////////////////////////////////// configuration variables //////////////////////////////////////
 
-const float TEMP_SET_POINT = 45.0; // set point temperature in degrees celcius
-/* 
+const float TEMP_SET_POINT = 40.0; // set point temperature in degrees celcius
+/*
  * target temps
- * isopronanol 
+ * isopronanol
  *   minimum: 48.0 C ?
  *   consistent output: 63.0 C
- * 
+ *
 */
 
 const float TEMP_THRESHOLD = 0.5; // set point hystersis treshold value. bottom_temp = temp_set_point - temp_threshold
 
 const uint8_t FLOW_PULSE_COUNT_THRESHOLD = 1; // "hysteresis" threshold from set point
 const int16_t PERIOD_FLOW_CALC_MS = 2000; // period of flow calculation timer
-const uint8_t FLOW_PULSE_COUNT_TARGET_STARTUP = 35;
+const uint8_t FLOW_PULSE_COUNT_TARGET_STARTUP = 70;
+const uint8_t FLOW_PULSE_COUNT_TARGET_MINIMUM = 10;
 /*
  * flow pulse count set points
  * ~35 for 21.5 C input water basically doesnt flow
- * 
+ *
 */
 const uint8_t FLOW_PULSE_COUNT_TARGET_INCREMENT = 1;
 
@@ -85,7 +86,7 @@ const uint8_t TRACKING_SENSOR_INDEX = 1; // pick which temp sensor to track
 
 ////////////////////////////////////// testing //////////////////////////////////////
 
-bool emergency_stop_pressed = false; // TEMPORARY, SET TO TRUE TO DISABLE SYSTEM AND FORCE LOOP TO COOL
+bool emergency_stop_pressed = true; // TEMPORARY, SET TO TRUE TO DISABLE SYSTEM AND FORCE LOOP TO COOL
 
 bool bypass_startup_valve_movement = true; // set to true to bypass valve movement at startup, use while running test to prevent temp spikes
 
@@ -116,6 +117,11 @@ void close_valve(uint32_t);
 
 #define PIN_FLOW_SENSOR_PULSE 20 // pulse pin for flow sensor = gp20 = physical pin 26
 
+#define I2C_ADDRESS 0x55 // i2c address
+#define PIN_I2C_INT 17   // i2c interrupt pin
+#define PIN_I2C_SDA 19   // i2c sda pin
+#define PIN_I2C_SCL 20   // i2c scl pin
+
 ////////////////////////////////////// variables //////////////////////////////////////
 
 OneWire oneWire(ONE_WIRE_BUS); // onewire instance for comm with onewire devices
@@ -133,7 +139,7 @@ float valve_movement_duration_ms = 100.0; // how long valve should move for in m
 
 // used to set operation mode
 enum run_mode_states {
-  startup,          // in startup mode, set flow to a minimal fixed value to 
+  startup,          // in startup mode, set flow to a minimal fixed value to
   temp_tracking     //
 };
 uint8_t run_mode = run_mode_states::startup; // run state variable, "startup" by default
@@ -200,12 +206,12 @@ bool timer_handler_cycle(__unused struct repeating_timer *t) {
   if (temp[TRACKING_SENSOR_INDEX] > TEMP_SET_POINT + TEMP_THRESHOLD) {
     flow_pulse_count_target += FLOW_PULSE_COUNT_TARGET_INCREMENT;
   } else if (temp[TRACKING_SENSOR_INDEX] < TEMP_SET_POINT - TEMP_THRESHOLD) {
-    if (flow_pulse_count_target <= FLOW_PULSE_COUNT_TARGET_STARTUP + FLOW_PULSE_COUNT_TARGET_INCREMENT) {
-      flow_pulse_count_target = FLOW_PULSE_COUNT_TARGET_STARTUP;
+    if (flow_pulse_count_target <= FLOW_PULSE_COUNT_TARGET_MINIMUM + FLOW_PULSE_COUNT_TARGET_INCREMENT) {
+      flow_pulse_count_target = FLOW_PULSE_COUNT_TARGET_MINIMUM;
     } else {
       flow_pulse_count_target -= FLOW_PULSE_COUNT_TARGET_INCREMENT;
     }
-  } 
+  }
 
   return true; // return true for timer to repeat
 }
@@ -244,6 +250,22 @@ void flow_sensor_isr() {
   flow_pulse_count++;
 }
 
+////////////////////////////////////// i2c handlers //////////////////////////////////////
+
+void i2c_handler_rx (int numBytes) {
+  return; // TESTING: immediately exit so as not to disturb current system since hardware is not presetn
+
+  // while(Wire.available()) {
+  //   //rxByte = Wire.read();
+  // }
+}
+
+void i2c_handler_tx (void) {
+  return; // TESTING: immediately exit so as not to disturb current system since hardware is not present
+  //Wire.write(txByte);
+}
+
+
 ////////////////////////////////////// functions //////////////////////////////////////
 
 void open_valve(uint32_t move_time_ms) {
@@ -255,7 +277,7 @@ void open_valve(uint32_t move_time_ms) {
 
 void close_valve(uint32_t move_time_ms) {
   digitalWrite(PIN_VALVE_CLOSE, HIGH);
-  digitalWrite(PIN_VALVE_OPEN, LOW);  
+  digitalWrite(PIN_VALVE_OPEN, LOW);
   valve_movement_state = movement_states::close;
   add_alarm_in_ms(move_time_ms, timer_handler_movement, NULL, NULL);
 }
@@ -268,7 +290,7 @@ void setup() {
 
   Serial.begin(115200); // begin debug serial
   Serial.println("hello debug!");
-  
+
   // setup emergency stop pin
   //pinMode(PIN_EMERGENCY_STOP_NC, INPUT);
   //Serial.println("estop pin init!");
@@ -285,17 +307,17 @@ void setup() {
   }
   Serial.println("heartbeat led init!");
 
-  
+
   // setup temp sensor onewire
   tempSensors.begin();
   Serial.println("temp sensors init!");
-  
+
   // setup valve IO
   valve_movement_state = movement_states::close;
   pinMode(PIN_VALVE_OPEN, OUTPUT);
   pinMode(PIN_VALVE_CLOSE, OUTPUT);
-  Serial.println("valve pins configured!"); 
-  
+  Serial.println("valve pins configured!");
+
   // if estop pressed, bypass startup routine
   if (emergency_stop_pressed) {
     emergency_stop();
@@ -308,8 +330,8 @@ void setup() {
   // put system into startup state
   run_mode = run_mode_states::startup;
   flow_pulse_count_target = FLOW_PULSE_COUNT_TARGET_STARTUP;
-  
-  
+
+
   if (!bypass_startup_valve_movement) {
     digitalWrite(PIN_VALVE_OPEN, LOW);
     digitalWrite(PIN_VALVE_CLOSE, HIGH);
@@ -318,7 +340,7 @@ void setup() {
       Serial.println(i);
     }
     Serial.println("valve fully closed!");
-    
+
     digitalWrite(PIN_VALVE_OPEN, HIGH);
     digitalWrite(PIN_VALVE_CLOSE, LOW);
     for (i = 0; i < 7; i++) { // usb disconnect sleep workaround
@@ -329,9 +351,17 @@ void setup() {
   } else {
     Serial.println("valve startup movement skipped!");
   }
-  
 
-  
+  // setup i2c comm and interrupt pin
+  // pinMode(PIN_I2C_INT, OUTPUT);
+  // digitalWrite(PIN_I2C_INT, LOW);
+  // Wire.setSDA(PIN_I2C_SDA);
+  // Wire.setSCL(PIN_I2C_SCL);
+  // Wire.begin(I2C_ADDRESS);
+  // Wire.onReceive(i2c_handler_rx);
+  // Wire.onRequest(i2c_handler_tx);
+
+
   // these have to be the last thing in the setup for some reason
   add_repeating_timer_ms(-1*PERIOD_CYCLE_MS, timer_handler_cycle, NULL, &cycle); // setup global cycle timer
   add_repeating_timer_ms(-1*PERIOD_FLOW_CALC_MS, timer_handler_flow_calc, NULL, &flow_calc); // setup global cycle timer
@@ -373,8 +403,8 @@ void loop() {
 
 
 
-  
-  
+
+
   // print out all relevant information for monitoring
   Serial.printf("\nrun mode: %d\n", run_mode); // print startup mode state
   int i;
@@ -385,8 +415,10 @@ void loop() {
   Serial.printf("range: %.2f to %.2f\n", TEMP_SET_POINT-TEMP_THRESHOLD, TEMP_SET_POINT+TEMP_THRESHOLD); // print temp range
   Serial.printf("move_state: %d\n", valve_movement_state); // print current state
   Serial.printf("move time: %.2f\n", valve_movement_duration_ms*kp); // print proportional move time
-  
+
   Serial.printf("pulse target: %d\n", flow_pulse_count_target);
   Serial.printf("pulse count: %d\n", flow_pulse_count_diff); // print number of pulses counted for flow sensor
-  
+
+  Serial.printf("pulse count startup: %d\n", FLOW_PULSE_COUNT_TARGET_STARTUP);
+  Serial.printf("pulse count minimum: %d\n", FLOW_PULSE_COUNT_TARGET_MINIMUM);
 }
