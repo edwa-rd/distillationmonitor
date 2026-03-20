@@ -49,7 +49,23 @@
 
 ////////////////////////////////////// configuration variables //////////////////////////////////////
 
-const float TEMP_SET_POINT = 40.0; // set point temperature in degrees celcius
+//////// known good configs ////////
+
+// FLOW_PULSE_COUNT_THRESHOLD = 1
+// PERIOD_FLOW_CALC_MS = 2000
+// FLOW_PULSE_COUNT_TARGET_MINIMUM = 10
+// FLOW_PULSE_COUNT_TARGET_INCREMENT = 1
+// VALVE_MOVEMENT_DURATION_MAX_MS = 250
+// kp = 1.5
+// PERIOD_CYCLE_MS = 20000
+
+// startup (isolate methanol)
+// TEMP_SET_POINT = 40.0
+// FLOW_PULSE_COUNT_TARGET_STARTUP = 45 // 50 might be better
+
+
+
+const float TEMP_SET_POINT = 56.5; // set point temperature in degrees celcius
 /*
  * target temps
  * isopronanol
@@ -58,11 +74,12 @@ const float TEMP_SET_POINT = 40.0; // set point temperature in degrees celcius
  *
 */
 
-const float TEMP_THRESHOLD = 0.5; // set point hystersis treshold value. bottom_temp = temp_set_point - temp_threshold
+const float TEMP_THRESHOLD = 0.3; // set point hystersis treshold value. bottom_temp = temp_set_point - temp_threshold
 
 const uint8_t FLOW_PULSE_COUNT_THRESHOLD = 1; // "hysteresis" threshold from set point
 const int16_t PERIOD_FLOW_CALC_MS = 2000; // period of flow calculation timer
-const uint8_t FLOW_PULSE_COUNT_TARGET_STARTUP = 70;
+const uint8_t FLOW_PULSE_COUNT_TARGET_STARTUP = 50;
+const uint8_t FLOW_PULSE_COUNT_TARGET_INITIAL = 20;
 const uint8_t FLOW_PULSE_COUNT_TARGET_MINIMUM = 10;
 /*
  * flow pulse count set points
@@ -90,8 +107,7 @@ bool emergency_stop_pressed = true; // TEMPORARY, SET TO TRUE TO DISABLE SYSTEM 
 
 bool bypass_startup_valve_movement = true; // set to true to bypass valve movement at startup, use while running test to prevent temp spikes
 
-
-
+bool bypass_startup_mode = true; 
 
 
 
@@ -192,7 +208,7 @@ bool timer_handler_cycle(__unused struct repeating_timer *t) {
   add_alarm_in_ms(100, timer_handler_blink, NULL, false);
 
   // leave startup mode if temp is more than 80% of set point
-  if (temp[TRACKING_SENSOR_INDEX] > 0.8*TEMP_SET_POINT) {
+  if (temp[TRACKING_SENSOR_INDEX] > 0.95*TEMP_SET_POINT) {
     run_mode = run_mode_states::temp_tracking;
   }
 
@@ -330,6 +346,10 @@ void setup() {
   // put system into startup state
   run_mode = run_mode_states::startup;
   flow_pulse_count_target = FLOW_PULSE_COUNT_TARGET_STARTUP;
+  if (bypass_startup_mode) {
+    run_mode = run_mode_states::temp_tracking;
+    flow_pulse_count_target = FLOW_PULSE_COUNT_TARGET_INITIAL;
+  } 
 
 
   if (!bypass_startup_valve_movement) {
@@ -360,6 +380,11 @@ void setup() {
   // Wire.begin(I2C_ADDRESS);
   // Wire.onReceive(i2c_handler_rx);
   // Wire.onRequest(i2c_handler_tx);
+
+  // print startup parameters for verification
+  Serial.printf("initial target flow: %d\n", flow_pulse_count_target);
+  Serial.printf("initial target temperature: %.2f\n", TEMP_SET_POINT);
+  Serial.printf("initial run state: %d\n", run_mode);
 
 
   // these have to be the last thing in the setup for some reason
