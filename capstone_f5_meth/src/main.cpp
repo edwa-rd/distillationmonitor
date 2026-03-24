@@ -24,6 +24,7 @@
 #include <Wire.h>
 #include <TimerInterrupt_Generic_Debug.h>
 #include <RPi_Pico_TimerInterrupt.h>
+#include <Wire.h>
 #include "pico/stdlib.h"
 
 const int16_t PERIOD_CYCLE_MS = 5000; // cycle period in ms, 5s by default
@@ -50,6 +51,10 @@ const int WAKE_SERIAL2 = 7;
 // scale definition
 HX711 scale;
 
+// stuff for I2C
+const int SDA = 8;
+const int SCL = 9;
+
 // stuff for the uart reader to work
 const int TX2 = 4;
 const int RX2 = 5;
@@ -57,11 +62,14 @@ const int RX2 = 5;
 bool check_scale;
 bool check_serial1;
 bool check_serial2;
+bool check_temp;
 
 int data_serial1[2];
 int data_serial2[2];
 
 float data_scale;
+
+float data_temp;
 
 bool scale_checked;
 bool serial1_checked;
@@ -221,6 +229,12 @@ void setup() {
   scale.tare(); // resets the scale to 0
   Serial.println("Scale Initialized");
 
+  // I2C Wire setup
+  Wire.setSDA(SDA);
+  Wire.setSCL(SCL);
+  Wire.begin();
+  Serial.println("I2C Initialized");
+
 
   // setup for the output serial stream
   startTime = millis();
@@ -268,13 +282,24 @@ void loop(){
       if (c == '\n') {
         processLine(uartLine2,1);
         uartLine2 = "";
-        check_scale = true;
+        check_temp = true;
         check_serial2 = false;
         Serial.print("serial2 checked\t");
       } else if (c != '\r') {
         uartLine2 += c;
       }
     }
+  }
+
+  ///////////////////////////////// temp stuff /////////////////////////////////
+  while(check_temp){
+    Wire.requestFrom(8,6); //put the address assigned on the slave device here followed by number of bytes of expected data
+
+      if(Wire.available()){
+        data_temp = Wire.read();
+        check_temp = false;
+        Serial.print("temp checked");
+      }
   }
 
   ///////////////////////////////// scale stuff /////////////////////////////////
@@ -289,12 +314,8 @@ void loop(){
   Serial.println("we're printing shi");
   unsigned long time = ((millis() - startTime) / 1000);
   
-  Serial.printf("%ds\tSTD1=%d\tDELTA1=%d\tSTD2=%d\tDELTA2=%d\tMASS=%.2f\n",time,data_serial1[0],data_serial1[1],data_serial2[0],data_serial2[1],data_scale);
-  scale_checked = false;
-  serial1_checked = false;
-  serial2_checked = false;
-
-  //delay(2000);
+  Serial.printf("%ds\tSTD1=%d\tDELTA1=%d\tSTD2=%d\tDELTA2=%d\tMASS=%.2f\tTEMP=%.2f\n",time,data_serial1[0],data_serial1[1],data_serial2[0],data_serial2[1],data_scale,data_temp);
+  
 }
 
 // void loop() {
