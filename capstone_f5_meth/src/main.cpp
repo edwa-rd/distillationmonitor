@@ -68,8 +68,9 @@ int data_serial1[2];
 int data_serial2[2];
 
 float data_scale;
-
 float data_temp;
+float data_temp_in;
+float data_flow;
 
 bool scale_checked;
 bool serial1_checked;
@@ -134,51 +135,6 @@ void processLine(const String &line, int i) {
       serial2_checked = true;
       check_serial2 = false;
     }
-
-    
-    /* code that can reassessed once the data is properly reading
-    // Determine current zone
-    int currentZone = 0;
-    if (standardVal >= METHANOL_THRESHOLD) {
-      currentZone = 2;
-    } else if (standardVal >= ETHANOL_THRESHOLD) {
-      currentZone = 1;
-    } else {
-      currentZone = 0;
-    }
-
-    // Trigger 5-sample alert when crossing into a higher zone
-    if (currentZone > prevZone) {
-      alertSamplesRemaining = ALERT_SAMPLE_COUNT;
-    }
-
-    
-    // Print alert based on zone
-    if (currentZone == 2) {
-      if (alertSamplesRemaining > 0) {
-        Serial.println("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
-        Serial.println("!!!      METHANOL DETECTED          !!!");
-        Serial.println("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
-      } else {
-        Serial.println(">>> METHANOL PRESENT <<<");
-      }
-    } else if (currentZone == 1) {
-      if (alertSamplesRemaining > 0) {
-        Serial.println("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
-        Serial.println("!!!      ETHANOL DETECTED           !!!");
-        Serial.println("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
-      } else {
-        Serial.println(">>> ETHANOL PRESENT <<<");
-      }
-    }
-
-    if (alertSamplesRemaining > 0) {
-      alertSamplesRemaining--;
-    }
-    
-
-    prevZone = currentZone;
-    */
   }
 }
 
@@ -207,6 +163,18 @@ void scale_output(){
   data_scale = scale.get_units(10);
   scale_checked = true;
   check_scale = false;
+}
+
+// function to constuct a float from i2c read
+float i2c_float_reconstruct(){
+  float construct_data = 0; //temp storage of float
+  for(int i = 0;i<4;i++){
+    int temp = Wire.read(); //reads the next byte
+    if(temp != -1){
+      construct_data += temp << i*8; //reconstructs the float
+    }
+  }
+  return construct_data;
 }
 
 void setup() {
@@ -293,12 +261,14 @@ void loop(){
 
   ///////////////////////////////// temp stuff /////////////////////////////////
   while(check_temp){
-    Wire.requestFrom(8,6); //put the address assigned on the slave device here followed by number of bytes of expected data
-
+    Wire.requestFrom(8,12); //put the address assigned on the slave device here followed by number of bytes of expected data
       if(Wire.available()){
-        data_temp = Wire.read();
+        data_temp = i2c_float_reconstruct();
+        data_temp_in = i2c_float_reconstruct();
+        data_flow = i2c_float_reconstruct();
+    
         check_temp = false;
-        Serial.print("temp checked");
+        Serial.print("temp checked");          
       }
   }
 
