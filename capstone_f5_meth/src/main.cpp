@@ -206,8 +206,8 @@ void setup() {
   Serial.println("Scale Initialized");
 
   // I2C Wire setup
-  Wire.setSDA(SDA);
-  Wire.setSCL(SCL);
+  Wire.setSDA(SDA0);
+  Wire.setSCL(SCL0);
   Wire.begin();
   Serial.println("I2C Initialized");
 

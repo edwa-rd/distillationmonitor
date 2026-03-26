@@ -75,13 +75,19 @@ def serial_reader(writer, f):
                         #added the new values that will appear
                         time_val  = int(line.split("s")[0].strip())
                         std_val1 = int(line.split("STD1=")[1].split("\t")[0].strip())
-                        std_val2 = int(line.split("STD2=")[1].split("\t")[0].strip()) 
+                        std_val2 = int(line.split("STD2=")[1].split("\t")[0].strip())
                         delta_val1 = line.split("DELTA1=")[1].split("\t")[0].strip()
                         delta_val2 = line.split("DELTA2=")[1].split("\t")[0].strip()
-                        mass_val = float(line.split("MASS=")[1].strip())
-                        temp_val = float(line.split("TEMP=")[1].strip())
-                        temp_in_val = float(line.split("TEMP_IN=")[1].strip())
-                        flow_val = float(line.split("FLOW=")[1].strip())
+                        mass_val = float(line.split("MASS=")[1].split("\t")[0].strip())
+                        temp_val = float(line.split("TEMP=")[1].split("\t")[0].strip())
+                        temp_in_val = float(line.split("TEMP_IN=")[1].split("\t")[0].strip())
+                        flow_val = float(line.split("FLOW_COUNTS=")[1].strip())
+
+                        # remove outliers for conductive sensor (std2)
+                        if std_val2 > 2e5:
+                            std_val2 = std_vals2[-1]
+                            print("outlier detected\n")
+
 
                         writer.writerow([time_val, std_val1, delta_val1, std_val2, delta_val2, mass_val, temp_val, temp_in_val, flow_val]) #extended the writer to have the new values
                         f.flush()
@@ -94,10 +100,7 @@ def serial_reader(writer, f):
                             temp_vals.append(temp_val)
                             temp_in_vals.append(temp_in_val)
                             flow_vals.append(flow_val)
-                            # if alert_line:
-                            #     alert_msgs.append((len(times) - 1, alert_line))
 
-                        # alert_line = ""
                     except Exception as e:
                         print(f"Parse error: {e}")
 
@@ -107,7 +110,7 @@ def serial_reader(writer, f):
 # copy of build_graph such that i can mess with it
 # Live graph (main thread)
 def build_graph2():
-    fig, ax = plt.subplots(nrows=3,ncols=2, figsize=(13, 10))
+    fig, ax = plt.subplots(nrows=3,ncols=2, figsize=(15, 7))
     fig.patch.set_facecolor("#0d0d0d")
     ax[0,0].set_facecolor("#111111") # may need to triple this
     ax[1,0].set_facecolor("#111111")
