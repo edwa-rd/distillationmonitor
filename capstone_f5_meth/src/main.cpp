@@ -54,6 +54,7 @@ HX711 scale;
 // stuff for I2C
 const int SDA0 = 8;
 const int SCL0 = 9;
+const int TEMP_CONTROL_ADDRESS = 8;
 
 // stuff for the uart reader to work
 const int TX2 = 4;
@@ -268,14 +269,14 @@ void loop(){
 
   ///////////////////////////////// temp stuff /////////////////////////////////
   while(check_temp){
-    Wire.requestFrom(8, 3*sizeof(float)); //put the address assigned on the slave device here followed by number of bytes of expected data
+    Wire.requestFrom(TEMP_CONTROL_ADDRESS, 3*sizeof(float)); //put the address assigned on the slave device here followed by number of bytes of expected data
 
     data_temp = i2c_float_reconstruct();
     data_temp_in = i2c_float_reconstruct();
     data_flow = i2c_float_reconstruct();
 
     check_temp = false;
-    Serial.print("temp checked");          
+    Serial.print("temp checked");
   }
 
   ///////////////////////////////// scale stuff /////////////////////////////////
