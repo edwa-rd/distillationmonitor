@@ -29,7 +29,10 @@
  *      |   1   |   1   |     open     |
  *      --------------------------------
  *
- *
+ * i2c sda (I2C0/Wire) = gpio 14 (pin 19)
+ * i2c scl (I2C0/Wire) = gpio 15 (pin 20)
+ * i2c interrupt = gpio 13 (pin 17)
+ * 
  */
 
 // must be placed before #include "TimerInterrupt_Generic.h"
@@ -53,7 +56,7 @@
 //***!!!!!** MAKE SURE THESEvalve_movement_state == movement_states::open ARE ALL SET TO FALSE WHEN STARTING A RUN ****!!!!!!!***/
 bool emergency_stop_pressed = false; // TEMPORARY, SET TO TRUE TO DISABLE SYSTEM AND FORCE LOOP TO COOL
 
-bool bypass_startup_valve_movement = false; // set to true to bypass valve movement at startup, use while running test to prevent temp spikes
+bool bypass_startup_valve_movement = true; // set to true to bypass valve movement at startup, use while running test to prevent temp spikes
 
 bool bypass_startup_mode = false; 
 
@@ -113,6 +116,7 @@ const float kp_flow = 0.5; // flow rate proportional scaling factor
 const int16_t PERIOD_CYCLE_MS = 20000; // cycle period in ms, 5s by default
 
 const uint8_t TRACKING_SENSOR_INDEX = 1; // pick which temp sensor to track
+const uint8_t INPUT_SENSOR_INDEX = 0; // which sensor is the "input" water temp, used for i2c data collection
 /*
 * 0: 1st sensor in water loop
 * 1: top sensor in water loop
@@ -142,10 +146,10 @@ void close_valve(uint32_t);
 
 #define PIN_FLOW_SENSOR_PULSE 20 // pulse pin for flow sensor = gp20 = physical pin 26
 
-#define I2C_ADDRESS 0x55 // i2c address
-#define PIN_I2C_INT 17   // i2c interrupt pin
-#define PIN_I2C_SDA 19   // i2c sda pin
-#define PIN_I2C_SCL 20   // i2c scl pin
+#define I2C_ADDRESS 8    // i2c address
+#define PIN_I2C_INT 13   // i2c interrupt pin
+#define PIN_I2C_SDA 14   // i2c0 sda pin
+#define PIN_I2C_SCL 15   // i2c0 scl pin
 
 ////////////////////////////////////// variables //////////////////////////////////////
 
@@ -178,6 +182,11 @@ const float FLOW_PULSE_COUNT_MAX_FLOW = PERIOD_FLOW_CALC_MS * (8.5/100.0); // sh
 int32_t flow_pulse_count = 0; // global variable to track flow sensor pulse count, updated in isr
 int32_t flow_pulse_count_diff = 0;
 int32_t flow_pulse_count_target = FLOW_PULSE_COUNT_TARGET_STARTUP; // target flow amount in pulses/second, set during run time
+
+union i2c_packet_t {
+  float data;
+  uint8_t byte_array[sizeof(float)];
+};
 
 
 ////////////////////////////////////// timer handlers //////////////////////////////////////
@@ -278,19 +287,22 @@ void flow_sensor_isr() {
   flow_pulse_count++;
 }
 
-////////////////////////////////////// i2c handlers //////////////////////////////////////
-
-void i2c_handler_rx (int numBytes) {
-  return; // TESTING: immediately exit so as not to disturb current system since hardware is not presetn
-
-  // while(Wire.available()) {
-  //   //rxByte = Wire.read();
-  // }
-}
+////////////////////////////////////// i2c handler(s) //////////////////////////////////////
 
 void i2c_handler_tx (void) {
-  return; // TESTING: immediately exit so as not to disturb current system since hardware is not present
-  //Wire.write(txByte);
+  i2c_packet_t packet;
+
+  // send tracking temperature to data collection board
+  packet.data = temp[TRACKING_SENSOR_INDEX];
+  Wire1.write(packet.byte_array, sizeof(float));
+
+  // send input water temperature to data collection board
+  packet.data = temp[INPUT_SENSOR_INDEX];
+  Wire1.write(packet.byte_array, sizeof(float));
+
+  // send flow pulse count to data collection board
+  packet.data = flow_pulse_count_diff;
+  Wire1.write(packet.byte_array, sizeof(float));
 }
 
 
@@ -309,7 +321,6 @@ void close_valve(uint32_t move_time_ms) {
   valve_movement_state = movement_states::close;
   add_alarm_in_ms(move_time_ms, timer_handler_movement, NULL, NULL);
 }
-
 
 ////////////////////////////////////// setup //////////////////////////////////////
 
@@ -385,13 +396,16 @@ void setup() {
   }
 
   // setup i2c comm and interrupt pin
-  // pinMode(PIN_I2C_INT, OUTPUT);
-  // digitalWrite(PIN_I2C_INT, LOW);
-  // Wire.setSDA(PIN_I2C_SDA);
-  // Wire.setSCL(PIN_I2C_SCL);
-  // Wire.begin(I2C_ADDRESS);
-  // Wire.onReceive(i2c_handler_rx);
-  // Wire.onRequest(i2c_handler_tx);
+  pinMode(PIN_I2C_INT, OUTPUT);
+  digitalWrite(PIN_I2C_INT, LOW);
+  Serial.printf("i2c interrupt pin init!\n");
+  Wire1.setSDA(PIN_I2C_SDA);
+  Wire1.setSCL(PIN_I2C_SCL);
+  Serial.printf("i2c pins configured!\n");
+  Wire1.begin(I2C_ADDRESS);
+  Serial.printf("i2c begun!\n");
+  Wire1.onRequest(i2c_handler_tx);
+  Serial.printf("i2c handler init!\n");
 
   // print startup parameters for verification
   Serial.printf("initial target flow: %d\n", flow_pulse_count_target);
@@ -426,6 +440,7 @@ void loop() {
      *    - trap the system
      *    - print error message every 2s to prevent arduino from WDT killing and hanging
     */
+   
     if (temp[i] < -50.0) {
       cancel_repeating_timer(&cycle); // stop global cycle timer
       digitalWrite(LED_BUILTIN, HIGH); // force heartbeat LED high
@@ -475,5 +490,5 @@ void loop() {
   Serial.printf("\npulse count startup: %d\n", FLOW_PULSE_COUNT_TARGET_STARTUP);
   Serial.printf("pulse count minimum: %d\n", FLOW_PULSE_COUNT_TARGET_MINIMUM);
   Serial.printf("pulse count target increase: %d\n", flow_pulse_count_target_increment);
-  Serial.printf("pulse count target decrease: %.2f\n", flow_pulse_count_target_decrement);
+  Serial.printf("pulse count target decrease: %.2f\n", flow_pulse_count_target_decrement);  
 }
