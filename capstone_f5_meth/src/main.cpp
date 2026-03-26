@@ -52,8 +52,8 @@ const int WAKE_SERIAL2 = 7;
 HX711 scale;
 
 // stuff for I2C
-const int SDA = 8;
-const int SCL = 9;
+const int SDA0 = 8;
+const int SCL0 = 9;
 
 // stuff for the uart reader to work
 const int TX2 = 4;
@@ -87,6 +87,11 @@ unsigned long startTime;
 
 int prevZone = 0;
 int alertSamplesRemaining = 0;
+
+union i2c_packet_t {
+  float data;
+  uint8_t byte_array[sizeof(float)];
+};
 
 // timer stuff
 bool timer_handler_cycle(__unused struct repeating_timer *t) {
@@ -167,14 +172,16 @@ void scale_output(){
 
 // function to constuct a float from i2c read
 float i2c_float_reconstruct(){
-  float construct_data = 0; //temp storage of float
-  for(int i = 0;i<4;i++){
-    int temp = Wire.read(); //reads the next byte
-    if(temp != -1){
-      construct_data += temp << i*8; //reconstructs the float
+  i2c_packet_t temp_packet;
+  if(Wire.available()){
+    for (int i = 0;i<sizeof(float);i++) {
+      int temp = Wire.read(); //reads the next byte
+      if(temp != -1){
+        temp_packet.byte_array[i] = temp;
+      }
     }
   }
-  return construct_data;
+  return temp_packet.data;
 }
 
 void setup() {
@@ -261,15 +268,14 @@ void loop(){
 
   ///////////////////////////////// temp stuff /////////////////////////////////
   while(check_temp){
-    Wire.requestFrom(8,12); //put the address assigned on the slave device here followed by number of bytes of expected data
-      if(Wire.available()){
-        data_temp = i2c_float_reconstruct();
-        data_temp_in = i2c_float_reconstruct();
-        data_flow = i2c_float_reconstruct();
-    
-        check_temp = false;
-        Serial.print("temp checked");          
-      }
+    Wire.requestFrom(8, 3*sizeof(float)); //put the address assigned on the slave device here followed by number of bytes of expected data
+
+    data_temp = i2c_float_reconstruct();
+    data_temp_in = i2c_float_reconstruct();
+    data_flow = i2c_float_reconstruct();
+
+    check_temp = false;
+    Serial.print("temp checked");          
   }
 
   ///////////////////////////////// scale stuff /////////////////////////////////
@@ -284,6 +290,6 @@ void loop(){
   Serial.println("we're printing shi");
   unsigned long time = ((millis() - startTime) / 1000);
   
-  Serial.printf("%ds\tSTD1=%d\tDELTA1=%d\tSTD2=%d\tDELTA2=%d\tMASS=%.2f\tTEMP=%.2f\tTEMP_IN=%.2f\tFLOW_COUNTS=%.2f\n",
+  Serial.printf("%ds\tSTD1=%d\tDELTA1=%d\tSTD2=%d\tDELTA2=%d\tMASS=%.2f\tTEMP=%.2f\tTEMP_IN=%.2f\tFLOW_COUNTS=%.f\n",
                 time,data_serial1[0],data_serial1[1],data_serial2[0],data_serial2[1],data_scale,data_temp,data_temp_in,data_flow);
 }
