@@ -39,56 +39,47 @@
 
 ////////////////////////////////////////////////////////////
 
-#define MTCH_BAUD          38400
-// #define FILTER_LEN         10
-// #define ALERT_SAMPLE_COUNT 5
-
+#define MTCH_BAUD           38400
 
 // stuff for the loadcell to work
-const int LOADCELL_DOUT_PIN = 2;
-const int LOADCELL_SCK_PIN = 3;
-
-const int WAKE_SERIAL1 = 6;
-const int WAKE_SERIAL2 = 7;
+#define LOADCELL_DOUT_PIN   2
+#define LOADCELL_SCK_PIN    3
 
 // scale definition
 HX711 scale;
 
 // stuff for I2C
-const int SDA0 = 8;
-const int SCL0 = 9;
-const int TEMP_CONTROL_ADDRESS = 8;
+#define SDA0  8
+#define SCL0  9
+#define TEMP_CONTROL_ADDRESS 8
 
 // stuff for the uart reader to work
-const int TX2 = 4;
-const int RX2 = 5;
+#define TX2 4
+#define RX2 5
 
-bool check_scale;
-bool check_serial1;
-bool check_serial2;
-bool check_temp;
+static bool check_scale;
+static bool check_serial1;
+static bool check_serial2;
+static bool check_temp;
 
-int data_serial1[2];
-int data_serial2[2];
+static int data_serial1[2];
+static int data_serial2[2];
 
-float data_scale;
-float data_temp;
-float data_temp_in;
-float data_flow;
+static float data_scale;
+static float data_temp;
+static float data_temp_in;
+static float data_flow;
 
-bool scale_checked;
-bool serial1_checked;
-bool serial2_checked;
+static bool scale_checked;
+static bool serial1_checked;
+static bool serial2_checked;
 
-String uartLine = "";
-String uartLine2 = "";
+static String uartLine = "";
+static String uartLine2 = "";
 
-unsigned long startTime;
+static unsigned long startTime;
 
-int prevZone = 0;
-int alertSamplesRemaining = 0;
-
-union i2c_packet_t {
+union i2c_packet_t{
   float data;
   uint8_t byte_array[sizeof(float)];
 };
@@ -167,9 +158,6 @@ void setup() {
   Serial2.setRX(RX2);
   Serial2.begin(MTCH_BAUD); // added 
   delay(3000);
-  
-  pinMode(WAKE_SERIAL1, OUTPUT);
-  pinMode(WAKE_SERIAL2, OUTPUT);
 
   // setup for the scale
   Serial.println("Scale Initialization");
