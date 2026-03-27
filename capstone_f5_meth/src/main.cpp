@@ -1,5 +1,5 @@
 /*
- * MTCH9010 + Pico - Methanol Detection
+ * MTCH9010 + Pico + Temp Control - Methanol Detection
  * 
  * MTCH9010 Setup:
  * - MODE: CAP (capacitive)
@@ -10,10 +10,20 @@
  * - Connect capacitive sensor to J103
  * 
  * Pico Connections:
- * MTCH9010 J100 → Pico
- * Pin 2 (GND) → GND
- * Pin 6 (TX) → GP1 (RX)
- * Pin 7 (RX) → GP0 (TX)
+ * MTCH9010 J100 - Pico
+ * Pin 2 (GND) - GND
+ * Pin 6 (TX) - GP1 (RX)
+ * Pin 7 (RX) - GP0 (TX)
+ * 
+ * MTCH9010 J100 - Pico
+ * Pin 2 (GND) - GND
+ * Pin 6 (TX) - GP7 (RX)
+ * Pin 7 (RX) - GP6 (Tx)
+ * 
+ * Temp Board - Pico
+ * Pin (GND) - (GND)
+ * Pin (SDA) - GP8 (SDA)
+ * Pin (SCL) - GP9 (SCL)
  */
 #include <Arduino.h>
 #include <HX711.h>
@@ -27,19 +37,12 @@
 #include <Wire.h>
 #include "pico/stdlib.h"
 
-const int16_t PERIOD_CYCLE_MS = 5000; // cycle period in ms, 5s by default
-
-static repeating_timer_t cycle;
-
 ////////////////////////////////////////////////////////////
 
 #define MTCH_BAUD          38400
-#define FILTER_LEN         10
-#define ALERT_SAMPLE_COUNT 5
+// #define FILTER_LEN         10
+// #define ALERT_SAMPLE_COUNT 5
 
-#define BASELINE           600
-#define ETHANOL_THRESHOLD  700
-#define METHANOL_THRESHOLD 800
 
 // stuff for the loadcell to work
 const int LOADCELL_DOUT_PIN = 2;
@@ -79,11 +82,7 @@ bool serial2_checked;
 
 String uartLine = "";
 String uartLine2 = "";
-float filterBuffer[FILTER_LEN];
-int filterIndex = 0;
-bool filterFilled = false;
-float filteredDelta = 0.0f;
-float prevFiltered = 0.0f;
+
 unsigned long startTime;
 
 int prevZone = 0;
@@ -94,30 +93,6 @@ union i2c_packet_t {
   uint8_t byte_array[sizeof(float)];
 };
 
-// timer stuff
-bool timer_handler_cycle(__unused struct repeating_timer *t) {
-  check_scale = true;
-  check_serial1 = true;
-  check_serial2 = true; 
-
-  return true; // return true for timer to repeat
-}
-
-// implementation of a moving average filter
-float movingAverage(float val) {
-  filterBuffer[filterIndex++] = val;
-  if (filterIndex >= FILTER_LEN) {
-    filterIndex = 0;
-    filterFilled = true;
-  }
-  int count = filterFilled ? FILTER_LEN : filterIndex;
-  float sum = 0.0f;
-  for (int i = 0; i < count; i++) {
-    sum += filterBuffer[i];
-  }
-  return sum / count;
-}
-
 // processing of the uart stream
 void processLine(const String &line, int i) {
   if (!isDigit(line[0])) return;
@@ -126,8 +101,6 @@ void processLine(const String &line, int i) {
   int deltaVal = 0;
   
   if (sscanf(line.c_str(), "%d %d", &standardVal, &deltaVal) == 2) {
-    prevFiltered = filteredDelta;
-    filteredDelta = movingAverage((float)deltaVal);
     
     // Serial Monitor output
     if(!i){
@@ -144,25 +117,25 @@ void processLine(const String &line, int i) {
   }
 }
 
-void processLine2(const String &line, int i) {
-  if(!isDigit(line[0])) return;
-  int standardValue = 0;
-  int deltaValue = 0;
+// void processLine2(const String &line, int i) {
+//   if(!isDigit(line[0])) return;
+//   int standardValue = 0;
+//   int deltaValue = 0;
 
-  if(sscanf(line.c_str(), "%d %d", &standardValue, &deltaValue) == 2){
-    if(!i){
-      data_serial1[0] = standardValue;
-      data_serial1[1] = deltaValue; 
-      serial1_checked = true;
-      check_serial1 = false;
-    }else{
-      data_serial2[0] = standardValue;
-      data_serial2[1] = deltaValue;
-      serial2_checked = true;
-      check_serial2 = false;
-    }
-  }
-}
+//   if(sscanf(line.c_str(), "%d %d", &standardValue, &deltaValue) == 2){
+//     if(!i){
+//       data_serial1[0] = standardValue;
+//       data_serial1[1] = deltaValue; 
+//       serial1_checked = true;
+//       check_serial1 = false;
+//     }else{
+//       data_serial2[0] = standardValue;
+//       data_serial2[1] = deltaValue;
+//       serial2_checked = true;
+//       check_serial2 = false;
+//     }
+//   }
+// }
 
 // function to process scale output
 void scale_output(){
@@ -230,9 +203,7 @@ void loop(){
   
   ///////////////////////////////// serial1 stuff /////////////////////////////////
   while(check_serial1){
-    //Serial.print("in serial1\t");
     if (Serial1.available()){
-      //String uartLine = ""; //added, we'll see
       // block to read the serial input for serial1
       char c = Serial1.read();
       if (c == '\n') {
@@ -250,9 +221,7 @@ void loop(){
 
   ///////////////////////////////// serial2 stuff /////////////////////////////////
   while(check_serial2){
-    //Serial.print("in serial2\t");
     if(Serial2.available()){
-      //String uartLine = ""; //added, we'll see
       // block to read the serial input for serial2
       char c = Serial2.read();
       if (c == '\n') {
@@ -269,7 +238,8 @@ void loop(){
 
   ///////////////////////////////// temp stuff /////////////////////////////////
   while(check_temp){
-    Wire.requestFrom(TEMP_CONTROL_ADDRESS, 3*sizeof(float)); //put the address assigned on the slave device here followed by number of bytes of expected data
+    //put the address assigned on the slave device here followed by number of bytes of expected data
+    Wire.requestFrom(TEMP_CONTROL_ADDRESS, 3*sizeof(float));
 
     data_temp = i2c_float_reconstruct();
     data_temp_in = i2c_float_reconstruct();
@@ -280,15 +250,12 @@ void loop(){
   }
 
   ///////////////////////////////// scale stuff /////////////////////////////////
-  //while(check_scale){
-    //Serial.print("in scale\t");
-    scale_output();
-    check_scale = false;
-    Serial.print("scale checked\n");
-  //}
+  scale_output();
+  check_scale = false;
+  Serial.print("scale checked\n");
+
   
   ///////////////////////////////// output stuff /////////////////////////////////
-  Serial.println("we're printing shi");
   unsigned long time = ((millis() - startTime) / 1000);
   
   Serial.printf("%ds\tSTD1=%d\tDELTA1=%d\tSTD2=%d\tDELTA2=%d\tMASS=%.2f\tTEMP=%.2f\tTEMP_IN=%.2f\tFLOW_COUNTS=%.f\n",
