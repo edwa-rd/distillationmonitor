@@ -56,7 +56,7 @@
 //***!!!!!** MAKE SURE THESEvalve_movement_state == movement_states::open ARE ALL SET TO FALSE WHEN STARTING A RUN ****!!!!!!!***/
 bool emergency_stop_pressed = false; // TEMPORARY, SET TO TRUE TO DISABLE SYSTEM AND FORCE LOOP TO COOL
 
-bool bypass_startup_valve_movement = true; // set to true to bypass valve movement at startup, use while running test to prevent temp spikes
+bool bypass_startup_valve_movement = false; // set to true to bypass valve movement at startup, use while running test to prevent temp spikes
 
 bool bypass_startup_mode = false; 
 
@@ -85,7 +85,8 @@ uint32_t test_int = 0;
 
 ////////////////////////////////////// configuration variables //////////////////////////////////////
 
-float temp_set_point = 57.0; // set point temperature in degrees celcius
+float temp_set_point = 48.0; // set point temperature in degrees celcius
+const uint8_t FLOW_PULSE_COUNT_TARGET_INITIAL = 22; // mostly used for manual testing
 /*
  * target temps
  * isopronanol
@@ -93,13 +94,13 @@ float temp_set_point = 57.0; // set point temperature in degrees celcius
  *   consistent output: 63.0 C
  *
 */
+float temp_tracking_mode_percentage = 0.85; // percentage of set point temperature to transition to tracking mode
 
 const float TEMP_THRESHOLD = 0.3; // set point hystersis treshold value. bottom_temp = temp_set_point - temp_threshold
 
 const uint8_t FLOW_PULSE_COUNT_THRESHOLD = 1; // "hysteresis" threshold from set point
 const int16_t PERIOD_FLOW_CALC_MS = 2000; // period of flow calculation timer
-const uint8_t FLOW_PULSE_COUNT_TARGET_STARTUP = 60;
-const uint8_t FLOW_PULSE_COUNT_TARGET_INITIAL = 26;
+const uint8_t FLOW_PULSE_COUNT_TARGET_STARTUP = 40;
 const uint8_t FLOW_PULSE_COUNT_TARGET_MINIMUM = 10;
 /*
  * flow pulse count set points
@@ -226,7 +227,7 @@ bool timer_handler_cycle(__unused struct repeating_timer *t) {
   add_alarm_in_ms(100, timer_handler_blink, NULL, false);
 
   // leave startup mode if temp is more than 80% of set point
-  if (temp[TRACKING_SENSOR_INDEX] > 0.95*temp_set_point) {
+  if (temp[TRACKING_SENSOR_INDEX] > temp_tracking_mode_percentage*temp_set_point) {
     run_mode = run_mode_states::temp_tracking;
   }
 
