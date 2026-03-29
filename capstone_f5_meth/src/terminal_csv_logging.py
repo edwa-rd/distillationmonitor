@@ -24,7 +24,7 @@ mass_vals       = deque()
 temp_vals       = deque()
 temp_in_vals    = deque()
 flow_vals       = deque()
-alert_msgs = []  # list of (x_index, message) tuples
+
 data_lock  = threading.Lock()
 
 
@@ -58,16 +58,6 @@ def serial_reader(writer, f):
                     continue
 
                 print(line)
-
-                # # Capture alert lines
-                # if "DETECTED" in line or "PRESENT" in line:
-                #     alert_line = (
-                #         line.replace("!!!", "")
-                #             .replace(">>>", "")
-                #             .replace("<<<", "")
-                #             .strip()
-                #     )
-                #     continue
 
                 # Parse data lines like:  10s  STD1=601  DELTA1=1   STD2=550  DELTA2=2  MASS=112.3
                 if "STD1=" in line and "DELTA1=" in line:
@@ -107,7 +97,6 @@ def serial_reader(writer, f):
     except serial.SerialException as e:
         print(f"Serial error: {e}")
 
-# copy of build_graph such that i can mess with it
 # Live graph (main thread)
 def build_graph2():
     fig, ax = plt.subplots(nrows=3,ncols=2, figsize=(15, 7))
@@ -119,7 +108,6 @@ def build_graph2():
     ax[1,1].set_facecolor("#111111")
     ax[2,1].set_facecolor("#111111")
     
-
     fig.suptitle(
         "Methanol Sensor - STD Live Monitor",
         fontsize=13, fontweight="bold",
@@ -207,14 +195,7 @@ def build_graph2():
     fills5  = []
     fills6  = []
 
-    # vlines1 = []
-    # vlines2 = []
-    # vlines3 = []
-    # vlines4 = []
-    # vlines5 = []
-    # vlines6 = []
-    
-    # may need to make one for each subplot
+    # one for each subplot
     status1 = ax[0,0].text(
         0.01, 0.97, "WAITING FOR DATA",
         transform=ax[0,0].transAxes, color="#444444",
@@ -255,7 +236,6 @@ def build_graph2():
             ys4    = list(temp_vals)    # y-axis values for subplot 4
             ys5    = list(temp_in_vals) # y-axis values for subplot 5
             ys6    = list(flow_vals)    # y-axis values for subplot 6
-            alerts = list(alert_msgs)   # alerts for changes in methanol
 
         if len(xs) < 1:
             return
@@ -354,34 +334,6 @@ def build_graph2():
         fills5.append(ax[1,1].fill_between(xs, ys5, y5_min - margin5, alpha=0.10, color="#00e5ff", zorder=2))
         fills6.append(ax[2,1].fill_between(xs, ys6, y6_min - margin6, alpha=0.10, color="#00e5ff", zorder=2))
 
-        # existing1 = len(vlines1)
-        # existing2 = len(vlines2)
-        # existing3 = len(vlines3)
-        # existing4 = len(vlines4)
-        # existing5 = len(vlines5)
-        # existing6 = len(vlines6)
-
-
-        # for idx, msg in alerts[existing1:]:
-        #     if idx < len(xs):
-        #         vlines1.append(ax[0,0].axvline(x=xs[idx], color="#ff4444", linewidth=1.2, linestyle="--", alpha=0.8, zorder=5))
-        #         ax[0,0].text(xs[idx], y1_max + margin1 * 0.5, "...", color="#ff4444", fontsize=8, ha="center", fontfamily="monospace")
-        
-        # for idx, msg in alerts[existing2:]:
-        #     if idx < len(xs):
-        #         vlines2.append(ax[1,0].axvline(x=xs[idx], color="#ff4444", linewidth=1.2, linestyle="--", alpha=0.8, zorder=5))
-        #         ax[1,0].text(xs[idx], y2_max + margin2 * 0.5, "...", color="#ff4444", fontsize=8, ha="center", fontfamily="monospace")
-        
-        # for idx, msg in alerts[existing3:]:
-        #     if idx < len(xs):
-        #         vlines3.append(ax[2,0].axvline(x=xs[idx], color="#ff4444", linewidth=1.2, linestyle="--", alpha=0.8, zorder=5))
-        #         ax[2,0].text(xs[idx], y3_max + margin3 * 0.5, "...", color="#ff4444", fontsize=8, ha="center", fontfamily="monospace")
-
-        # for idx, msg in alerts[existing4:]:
-        #     if idx < len(xs):
-        #         vlines4.append(ax[0,1].axvline(x=xs[idx], color="#ff4444", linewidth=1.2, linestyle="--", alpha=0.8, zorder=5))
-        #         ax[0,1].text(xs[idx], y4_max + margin4 * 0.5, "...", color="#ff4444", fontsize=8, ha="center", fontfamily="monospace")
-
         status1.set_text(f"LIVE   pts={len(xs)}   last STD={ys1[-1]}")
         status1.set_color("#00e5ff")
 
@@ -414,14 +366,12 @@ def main():
     f = open(my_path, "w", newline="")
     writer = csv.writer(f)
     atexit.register(cleanup, f)
-    writer.writerow(["Time", "STD1: Capacitance", "DELTA1", "STD2: Conductance", "DELTA2", "MASS", "TEMP", "TEMP_IN", "FLOW", "Alert"])
+    writer.writerow(["Time", "STD1: Capacitance", "DELTA1", "STD2: Conductance", "DELTA2", "MASS", "TEMP", "TEMP_IN", "FLOW"])
     print(f"Logging to {my_path} ... Close the graph window or Ctrl+C to stop.\n")
 
     t = threading.Thread(target=serial_reader, args=(writer, f), daemon=True)
     t.start()
 
-    # CONSIDDER USING THREADS TO GENERATE THE GRAPH AND THEREFORE, CAN USE TWO THREADS FOR TWO DIFFERENT GRAPHS
-    # OTHERWISE REASSESS THE build_graph() FUNCTION SO THAT IT HAS MULTIPLE AXIS.
     build_graph2()
 
 

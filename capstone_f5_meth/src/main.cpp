@@ -17,13 +17,19 @@
  * 
  * MTCH9010 J100 - Pico
  * Pin 2 (GND) - GND
- * Pin 6 (TX) - GP7 (RX)
- * Pin 7 (RX) - GP6 (Tx)
+ * Pin 6 (TX) - GP4 (RX)
+ * Pin 7 (RX) - GP5 (Tx)
  * 
  * Temp Board - Pico
  * Pin (GND) - (GND)
  * Pin (SDA) - GP8 (SDA)
  * Pin (SCL) - GP9 (SCL)
+ * 
+ * HX711 Scale - Pico
+ * Pin (GND) - (GND)
+ * Pin (PWR) - VBUS 5V
+ * Pin (DATA) - GP2
+ * Pin (CLOCK) - GP3
  */
 #include <Arduino.h>
 #include <HX711.h>
@@ -108,26 +114,6 @@ void processLine(const String &line, int i) {
   }
 }
 
-// void processLine2(const String &line, int i) {
-//   if(!isDigit(line[0])) return;
-//   int standardValue = 0;
-//   int deltaValue = 0;
-
-//   if(sscanf(line.c_str(), "%d %d", &standardValue, &deltaValue) == 2){
-//     if(!i){
-//       data_serial1[0] = standardValue;
-//       data_serial1[1] = deltaValue; 
-//       serial1_checked = true;
-//       check_serial1 = false;
-//     }else{
-//       data_serial2[0] = standardValue;
-//       data_serial2[1] = deltaValue;
-//       serial2_checked = true;
-//       check_serial2 = false;
-//     }
-//   }
-// }
-
 // function to process scale output
 void scale_output(){
   data_scale = scale.get_units(10);
@@ -177,12 +163,9 @@ void setup() {
   startTime = millis();
   Serial.println("========================================");
   Serial.println("MTCH9010 + Pico - Methanol Detection");
-  Serial.println("========================================\n");
-  Serial.println("Time\tSTD1\tDELTA1\tSTD2\tDELTA2\tMASS"); // added additional headings for the new data
-  Serial.println("--------------------------------------------");
-
-  // must be at bottom
-  //add_repeating_timer_ms(-1*PERIOD_CYCLE_MS, timer_handler_cycle, NULL, &cycle); // setup global cycle timer
+  Serial.println("==================================================================\n");
+  Serial.println("Time\tSTD1\tDELTA1\tSTD2\tDELTA2\tMASS\tTEMP\tTEMP_IN\tFLOW_COUNTS");
+  Serial.println("--------------------------------------------------------------------");
 }
 
 void loop(){
