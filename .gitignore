@@ -45,3 +45,4 @@ capstone_f5_meth_python/capstone_f5_meth/*
 capstone_f5_meth_python/capstone_f5_meth/data/*
 capstone_f5_pio/monitor.fish
 capstone_f5_pio/uploadandmonitor.fish
+capstone_f5_data_processing/figures/*
